@@ -37,7 +37,7 @@ footer{font-size:.8rem;margin-top:30px}a{color:var(--link)}
 <p id="status">অভিধান লোড হচ্ছে...</p>
 <div id="out"></div>
 </section>
-<footer>Data: <a href="https://cc-cedict.org/wiki/">CC-CEDICT</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Modified: JSON format, Bangla meanings added.</footer>
+<footer>Data: <a href="https://cc-cedict.org/wiki/">CC-CEDICT</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Modified: JSON format, Bangla meanings added.<br>Arabic: <a href="https://freedict.org/">FreeDict</a> / Arabeyes.org, <a href="LICENSE-ARABIC.txt">GPL 2.0+</a>.</footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -192,22 +192,36 @@ fetch('dict.json')
 // other languages: data/<name>.tsv = word, pronunciation, Bangla, English
 const other = {arabic: 'ar-SA', italian: 'it-IT', german: 'de-DE', japanese: 'ja-JP'};
 let lang = '', rows = [];
+const fold = s => s.toLowerCase().normalize().replace(/[\u064b-\u0652\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا');
 function drawOther() {
-  const k = $('oq').value.trim().toLowerCase().normalize();
+  const k = fold($('oq').value.trim());
   $('oout').textContent = '';
   if (!rows.length) return;
-  const hits = rows.filter(r => !k || r.some(x => x.toLowerCase().normalize().includes(k)));
+  let hits = rows;
+  if (k) {
+    // 0 = exact, 1 = starts with, 2 = contains
+    const rank = r => {
+      let best = 9;
+      for (const x of [r[0], r[1], ...r[2].split(';'), ...r[3].split(';')]) {
+        const f = fold(x.trim()).replace(/^to /, '');
+        best = Math.min(best, f === k ? 0 : f.startsWith(k) ? 1 : f.includes(k) ? 2 : 9);
+      }
+      return best;
+    };
+    hits = rows.map(r => [rank(r), r]).filter(x => x[0] < 9)
+      .sort((x, y) => x[0] - y[0] || x[1][0].length - y[1][0].length).map(x => x[1]);
+  }
   $('ostatus').textContent = hits.length + ' টি শব্দ';
   for (const [word, pron, bn, en] of hits.slice(0, 50)) {
     const card = add($('oout'), 'article', ''), left = add(card, 'div', ''), right = add(card, 'div', '');
     const w = add(left, 'div', word, 'ar'); w.dir = 'auto'; w.lang = other[lang];
     add(left, 'div', pron, 'py');
-    add(right, 'div', bn.split(';').join(', '), 'bn');
+    if (bn) add(right, 'div', bn.split(';').join(', '), 'bn');
     add(right, 'div', en);
     const name = lang[0].toUpperCase() + lang.slice(1);
     add(right, 'button', '🔊 ' + name).onclick = () => say(word, other[lang]);
     add(right, 'button', '🔊 English').onclick = () => say(en, 'en-US');
-    add(right, 'button', '🔊 বাংলা').onclick = () => sayBangla(bn.split(';')[0]);
+    if (bn) add(right, 'button', '🔊 বাংলা').onclick = () => sayBangla(bn.split(';')[0]);
   }
 }
 async function show() {
@@ -226,11 +240,12 @@ async function show() {
     .then(r => r.ok ? r.text() : '').catch(() => '');
   if (current !== lang) return;
   rows = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.split('\t')).filter(c => c.length === 4);
-  $('ostatus').textContent = 'এই অভিধান তৈরি করা হচ্ছে।';
+  $('ostatus').textContent = rows.length ? '' : 'এই অভিধান তৈরি করা হচ্ছে।';
   drawOther();
 }
 for (const b of document.querySelectorAll('.banner button')) b.onclick = () => location.hash = b.dataset.lang;
-$('oq').oninput = drawOther;
+let otherTimer;
+$('oq').oninput = () => { clearTimeout(otherTimer); otherTimer = setTimeout(drawOther, 300); };
 window.onhashchange = show;
 show();
 </script>
