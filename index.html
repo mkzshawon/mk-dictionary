@@ -128,13 +128,21 @@ const bangla = fetch('data/bangla.tsv', {cache: 'no-cache'})
   .then(r => r.ok ? r.text() : '')
   .catch(() => '')
   .then(text => new Map(text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.split('\t'))
-    .filter(c => c.length === 4)
-    .map(([t, s, py, bn]) => [bnKey(t, s, py), bn.split(';').map(x => x.trim())])));
+    .filter(c => c.length >= 4)
+    .map(([t, s, py, bn, en]) => [bnKey(t, s, py),
+      {trad: t, simp: s, pinyin: py, bn: bn.split(';').map(x => x.trim()), en}])));
 fetch('dict.json')
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
   .then(async j => {
     const bn = await bangla;
-    for (const e of j) e.bn = bn.get(bnKey(e.trad, e.simp, e.pinyin)) || e.bn;
+    const used = new Set();
+    for (const e of j) {
+      const key = bnKey(e.trad, e.simp, e.pinyin), row = bn.get(key);
+      if (row) { e.bn = row.bn; used.add(key); }
+    }
+    // a line with a 5th column (English) adds a word that CC-CEDICT does not list
+    for (const [key, row] of bn)
+      if (!used.has(key) && row.en) j.push({...row, en: row.en.split(';').map(x => x.trim())});
     return j;
   })
   .then(j => {
