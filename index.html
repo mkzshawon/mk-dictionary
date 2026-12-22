@@ -1,42 +1,110 @@
-
-<!doctype html><meta charset="utf-8">
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MK Dictionary</title>
-<input id="q" placeholder="中文 / pinyin / English / বাংলা">
+<style>
+:root{--bg:#f7f3ec;--card:#fff;--ink:#1f2329;--soft:#667;--red:#a3231a;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#15171b;--card:#20242a;--ink:#eee;--soft:#a5abb5;--red:#ff7b6e;color-scheme:dark}}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Noto Sans Bengali",sans-serif}
+main{max-width:720px;margin:auto;padding:32px 16px}
+h1{color:var(--red);text-align:center;margin:0}
+.sub,#status{color:var(--soft);text-align:center}
+input{box-sizing:border-box;width:100%;font-size:1.1rem;padding:14px 20px;border:2px solid var(--red);border-radius:30px;background:var(--card);color:var(--ink)}
+article{background:var(--card);border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 1px 4px #0002}
+.hz{font-size:2rem;margin-right:10px}.py{color:var(--red);font-size:1.1rem}
+.bn{font-size:1.15rem;font-weight:600}
+button{margin:4px 6px 0 0;padding:6px 14px;border:1px solid var(--red);border-radius:20px;background:none;color:var(--red);cursor:pointer}
+footer{text-align:center;color:var(--soft);font-size:.8rem;margin-top:30px}a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<h1>MK Dictionary</h1>
+<p class="sub">中文 · English · বাংলা</p>
+<input id="q" placeholder="中文 / pinyin / English / বাংলা" autocomplete="off">
+<p id="status">অভিধান লোড হচ্ছে...</p>
 <div id="out"></div>
+<footer>Data: <a href="https://cc-cedict.org/wiki/">CC-CEDICT</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Modified: JSON format, Bangla meanings added.</footer>
+</main>
 <script>
-let data = [];
-const q = document.getElementById('q'), out = document.getElementById('out');
-const norm = s => s.toLowerCase().replace(/[\s1-5-]/g, '');
+const $ = id => document.getElementById(id);
+const q = $('q'), out = $('out'), status = $('status');
+let data = [], timer;
+const plain = s => s.toLowerCase().replace(/u:|ü/g, 'v').replace(/[\s\-,·]/g, '');
+const marks = {a:'āáǎà', e:'ēéěè', i:'īíǐì', o:'ōóǒò', u:'ūúǔù', 'ü':'ǖǘǚǜ'};
+const toned = py => py.replace(/u:/g, 'ü').replace(/U:/g, 'Ü').replace(/([A-Za-zÜü]+)([1-5])/g, (m, s, t) => {
+  if (t === '5') return s;
+  const l = s.toLowerCase();
+  let i = l.search(/[ae]/);
+  if (i < 0) i = l.indexOf('ou');
+  if (i < 0) for (let j = l.length - 1; j >= 0; j--) if ('iouü'.includes(l[j])) { i = j; break; }
+  if (i < 0) return m;
+  const v = marks[l[i]][t - 1];
+  return s.slice(0, i) + (s[i] === l[i] ? v : v.toUpperCase()) + s.slice(i + 1);
+});
+const gloss = e => e.en.filter(x => !x.startsWith('CL:')).join('; ').toLowerCase().split(';')
+  .map(x => x.replace(/\([^)]*\)/g, '').trim().replace(/^to /, ''));
+
+// 0 = exact, 1 = starts with, 2 = contains, 9 = no match
+function score(e, k, p) {
+  const bn = e.bn.map(x => x.normalize());
+  if (e.simp === k || e.trad === k || bn.includes(k) || e.g.includes(k)) return 0;
+  const py = /[1-5]/.test(p) ? e.p : e.p0;
+  if (p && py === p) return 0;
+  if (e.simp.startsWith(k) || e.trad.startsWith(k) || (p && py.startsWith(p))) return 1;
+  if (e.simp.includes(k) || e.trad.includes(k) || bn.some(x => x.includes(k))
+      || (k.length > 2 && e.g.some(x => (' ' + x).includes(' ' + k)))) return 2;
+  return 9;
+}
 function say(text, lang) {
   const u = new SpeechSynthesisUtterance(text);
   u.lang = lang;
+  const voices = speechSynthesis.getVoices();
+  if (voices.length && !voices.some(v => v.lang.startsWith(lang.slice(0, 2))))
+    status.textContent = 'এই ডিভাইসে এই ভাষার কণ্ঠ পাওয়া যায়নি।';
   speechSynthesis.cancel();
   speechSynthesis.speak(u);
 }
-function button(label, text, lang) {
-  const b = document.createElement('button');
-  b.textContent = label;
-  b.onclick = () => say(text, lang);
-  return b;
+function add(parent, tag, text, cls) {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  if (cls) el.className = cls;
+  parent.append(el);
+  return el;
 }
-q.oninput = () => {
+function search() {
   out.textContent = '';
-  const k = q.value.trim().toLowerCase();
-  if (!k) return;
-  const p = norm(k);
-  data.filter(e => e.simp.includes(k) || e.trad.includes(k)
-      || (p && norm(e.pinyin).startsWith(p))
-      || [...e.en, ...e.bn].join(' ').toLowerCase().includes(k))
-    .slice(0, 50).forEach(e => {
-      const d = document.createElement('p');
-      d.textContent = `${e.simp} (${e.trad}) [${e.pinyin}] `
-        + `${e.en.join(' / ')} — ${e.bn.join(', ')} `;
-      d.append(button('中', e.simp, 'zh-CN'),
-               button('EN', e.en[0], 'en-US'));
-      if (e.bn.length) d.append(button('বাং', e.bn[0], 'bn-BD'));
-      out.append(d);
-    });
-};
-fetch('dict.json').then(r => r.json()).then(j => data = j);
+  const k = q.value.trim().toLowerCase().normalize();
+  if (!data.length) return;
+  if (!k) { status.textContent = data.length + ' টি এন্ট্রি প্রস্তুত'; return; }
+  const p = /^[a-zü:1-5\s\-]+$/.test(k) ? plain(k) : '';
+  const hits = [];
+  for (const e of data) { const s = score(e, k, p); if (s < 9) hits.push([s, e]); }
+  hits.sort((a, b) => a[0] - b[0] || a[1].simp.length - b[1].simp.length);
+  status.textContent = hits.length ? hits.length + ' টি ফলাফল' : 'কিছু পাওয়া যায়নি';
+  for (const [, e] of hits.slice(0, 50)) {
+    const card = add(out, 'article', '');
+    add(card, 'span', e.simp, 'hz');
+    if (e.trad !== e.simp) add(card, 'span', '(' + e.trad + ') ');
+    add(card, 'span', toned(e.pinyin), 'py');
+    if (e.bn.length) add(card, 'div', e.bn.join(', '), 'bn');
+    add(card, 'div', e.en.join(' / '));
+    add(card, 'button', '🔊 中文').onclick = () => say(e.simp, 'zh-CN');
+    add(card, 'button', '🔊 English').onclick = () => say(e.g[0] || e.en[0], 'en-US');
+    if (e.bn.length) add(card, 'button', '🔊 বাংলা').onclick = () => say(e.bn[0], 'bn-BD');
+  }
+}
+q.oninput = () => { clearTimeout(timer); timer = setTimeout(search, 250); };
+fetch('dict.json')
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(j => {
+    for (const e of j) { e.g = gloss(e); e.p = plain(e.pinyin); e.p0 = e.p.replace(/[1-5]/g, ''); }
+    data = j;
+    search();
+  })
+  .catch(() => status.textContent = 'dict.json লোড হয়নি। ফাইলটি repo-তে আছে কি না দেখুন।');
 </script>
+</body>
+</html>
