@@ -23,16 +23,17 @@ footer{font-size:.8rem;margin-top:30px}a{color:var(--link)}
 .banner button{margin:0;padding:8px 18px;font-size:1rem}
 .banner button[aria-current="true"]{background:var(--link);color:#05070a;font-weight:700}
 .ar{font-size:2rem}[hidden]{display:none!important}
-#letters{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
-#letters button{margin:0;min-width:40px;font-size:1.3rem}
-#letters button[aria-pressed="true"]{background:var(--link);color:#05070a}
+#letters{margin-top:12px;max-width:620px}
+.kr{display:flex;justify-content:center;gap:5px;margin-bottom:5px}
+#letters button{margin:0;padding:8px 0;flex:1;min-width:0;max-width:46px;border-radius:8px;font-size:1.3rem}
+#letters button.wide{max-width:110px;flex:2;font-size:.95rem}
 </style>
 </head>
 <body>
 <nav class="banner"><button data-lang="arabic">Arabic</button><button data-lang="chinese">Chinese</button><button data-lang="italian">Italian</button><button data-lang="german">German</button><button data-lang="japanese">Japanese</button></nav>
 <main>
 <h1>MK Dictionary</h1>
-<section id="other"><h2 id="title"></h2><input id="oq" autocomplete="off"><div id="letters" dir="rtl"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>আরও দেখুন</button></section>
+<section id="other"><h2 id="title"></h2><input id="oq" autocomplete="off" dir="auto"><div id="letters" dir="rtl"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>আরও দেখুন</button></section>
 <section id="zh" hidden>
 <p class="sub">中文 · English · বাংলা</p>
 <input id="q" placeholder="中文 / pinyin / English / বাংলা" autocomplete="off">
@@ -206,14 +207,23 @@ function sortArabic() {
   keyed.sort((a, b) => other(a[0]) - other(b[0]) || collator.compare(a[0], b[0]));
   rows = keyed.map(x => x[1]);
 }
+const keyboard = ['ذضصثقفغعهخحجد', 'شسيبلاتنمكط', 'ئءؤرىةوزظ'];
+function typed() { letter = ''; limit = 50; drawOther(); }
 function drawLetters() {
   $('letters').textContent = '';
   if (lang !== 'arabic') return;
-  for (const c of abc) {
-    const b = add($('letters'), 'button', c);
-    b.setAttribute('aria-pressed', c === letter);
-    b.onclick = () => { letter = letter === c ? '' : c; limit = 50; $('oq').value = ''; drawLetters(); drawOther(); };
-  }
+  const key = (row, label, value, cls) => {
+    const b = add(row, 'button', label, cls);
+    b.onclick = () => { $('oq').value = value($('oq').value); typed(); };
+  };
+  keyboard.forEach((chars, i) => {
+    const row = add($('letters'), 'div', '', 'kr');
+    for (const c of chars) key(row, c, v => v + c);
+    if (i === 2) {
+      key(row, '⌫ মুছুন', v => v.slice(0, -1), 'wide');
+      key(row, 'সব মুছুন', () => '', 'wide');
+    }
+  });
 }
 function drawOther() {
   const k = fold($('oq').value.trim());
@@ -270,7 +280,7 @@ async function show() {
 }
 for (const b of document.querySelectorAll('.banner button')) b.onclick = () => location.hash = b.dataset.lang;
 let otherTimer;
-$('oq').oninput = () => { clearTimeout(otherTimer); otherTimer = setTimeout(() => { letter = ''; limit = 50; drawLetters(); drawOther(); }, 300); };
+$('oq').oninput = () => { clearTimeout(otherTimer); otherTimer = setTimeout(typed, 300); };
 $('more').onclick = () => { limit += 50; drawOther(); };
 window.onhashchange = show;
 show();
