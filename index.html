@@ -80,6 +80,20 @@ function say(text, lang) {
   speechSynthesis.cancel();
   speechSynthesis.speak(u);
 }
+// recorded Bangla audio (made by tools/make_audio.py) works in every browser
+let audioIndex = {}, player;
+fetch('audio/index.json', {cache: 'no-cache'})
+  .then(r => r.ok ? r.json() : {})
+  .then(j => audioIndex = j)
+  .catch(() => {});
+function sayBangla(text) {
+  const file = audioIndex[text.normalize()];
+  if (!file) return say(text, 'bn-BD');
+  speechSynthesis.cancel();
+  if (player) player.pause();
+  player = new Audio('audio/' + file);
+  player.play().catch(() => say(text, 'bn-BD'));
+}
 function add(parent, tag, text, cls) {
   const el = document.createElement(tag);
   el.textContent = text;
@@ -123,7 +137,7 @@ function search() {
     add(right, 'div', e.en.join(' / '));
     add(right, 'button', '🔊 中文').onclick = () => say(e.simp, 'zh-CN');
     add(right, 'button', '🔊 English').onclick = () => say(e.g[0] || e.en[0], 'en-US');
-    if (e.bn.length) add(right, 'button', '🔊 বাংলা').onclick = () => say(e.bn[0], 'bn-BD');
+    if (e.bn.length) add(right, 'button', '🔊 বাংলা').onclick = () => sayBangla(e.bn[0]);
   }
 }
 for (const b of document.querySelectorAll('.legend button')) b.onclick = () => {
