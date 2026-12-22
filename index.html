@@ -122,8 +122,21 @@ for (const b of document.querySelectorAll('.legend button')) b.onclick = () => {
   search();
 };
 q.oninput = () => { clearTimeout(timer); timer = setTimeout(search, 250); };
+const bnKey = (t, s, py) => [t, s, py.replace(/[\s-]/g, '')].join('|');
+// Bangla meanings are read straight from data/bangla.tsv, so dict.json needs no rebuild
+const bangla = fetch('data/bangla.tsv', {cache: 'no-cache'})
+  .then(r => r.ok ? r.text() : '')
+  .catch(() => '')
+  .then(text => new Map(text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.split('\t'))
+    .filter(c => c.length === 4)
+    .map(([t, s, py, bn]) => [bnKey(t, s, py), bn.split(';').map(x => x.trim())])));
 fetch('dict.json')
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(async j => {
+    const bn = await bangla;
+    for (const e of j) e.bn = bn.get(bnKey(e.trad, e.simp, e.pinyin)) || e.bn;
+    return j;
+  })
   .then(j => {
     for (const e of j) { e.g = gloss(e); e.p = plain(e.pinyin); e.p0 = e.p.replace(/[1-5]/g, ''); }
     data = j;
