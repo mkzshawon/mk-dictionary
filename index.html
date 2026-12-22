@@ -10,7 +10,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Noto 
 main{max-width:1200px;margin:auto;padding:24px 14px}
 h1{margin:0;color:var(--link)}.sub,#status,footer{color:var(--soft)}
 input{box-sizing:border-box;width:100%;max-width:520px;font-size:1.2rem;padding:11px 14px;border:1px solid #3a4a60;border-radius:8px;background:var(--card);color:var(--ink)}
-.legend span{margin-right:14px;font-size:.9rem}
+.legend button[aria-pressed="true"]{border:2px solid currentColor;font-weight:700}
 article{display:grid;grid-template-columns:220px 1fr;gap:14px;background:var(--card);border-bottom:1px solid #2a3440;padding:12px}
 article:nth-child(even){background:#111821}
 .hz{font-size:2rem;font-family:"Noto Serif SC",SimSun,serif}.trad{font-size:1.2rem;color:var(--soft)}
@@ -26,7 +26,7 @@ footer{font-size:.8rem;margin-top:30px}a{color:var(--link)}
 <h1>MK Dictionary</h1>
 <p class="sub">中文 · English · বাংলা</p>
 <input id="q" placeholder="中文 / pinyin / English / বাংলা" autocomplete="off">
-<p class="legend"><span class="t1">১ম tone</span><span class="t2">২য় tone</span><span class="t3">৩য় tone</span><span class="t4">৪র্থ tone</span><span class="t5">নিরপেক্ষ</span></p>
+<p class="legend"><button class="t1" data-t="1" aria-pressed="false">১ম tone</button><button class="t2" data-t="2" aria-pressed="false">২য় tone</button><button class="t3" data-t="3" aria-pressed="false">৩য় tone</button><button class="t4" data-t="4" aria-pressed="false">৪র্থ tone</button><button class="t5" data-t="5" aria-pressed="false">নিরপেক্ষ</button></p>
 <p id="status">অভিধান লোড হচ্ছে...</p>
 <div id="out"></div>
 <footer>Data: <a href="https://cc-cedict.org/wiki/">CC-CEDICT</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Modified: JSON format, Bangla meanings added.</footer>
@@ -34,7 +34,7 @@ footer{font-size:.8rem;margin-top:30px}a{color:var(--link)}
 <script>
 const $ = id => document.getElementById(id);
 const q = $('q'), out = $('out'), status = $('status');
-let data = [], timer;
+let data = [], timer, tone = '';
 const plain = s => s.toLowerCase().replace(/u:|ü/g, 'v').replace(/[\s\-,·]/g, '');
 const marks = {a:'āáǎà', e:'ēéěè', i:'īíǐì', o:'ōóǒò', u:'ūúǔù', 'ü':'ǖǘǚǜ'};
 const toned = py => py.replace(/u:/g, 'ü').replace(/U:/g, 'Ü').replace(/([A-Za-zÜü]+)([1-5])/g, (m, s, t) => {
@@ -100,7 +100,7 @@ function search() {
   if (!k) { status.textContent = data.length + ' টি এন্ট্রি প্রস্তুত'; return; }
   const p = /^[a-zü:1-5\s\-]+$/.test(k) ? plain(k) : '';
   const hits = [];
-  for (const e of data) { const s = score(e, k, p); if (s < 9) hits.push([s, e]); }
+  for (const e of data) { const s = score(e, k, p); if (s < 9 && (!tone || e.pinyin.includes(tone))) hits.push([s, e]); }
   hits.sort((a, b) => a[0] - b[0] || a[1].simp.length - b[1].simp.length);
   status.textContent = hits.length ? hits.length + ' টি ফলাফল' : 'কিছু পাওয়া যায়নি';
   for (const [, e] of hits.slice(0, 50)) {
@@ -116,6 +116,11 @@ function search() {
     if (e.bn.length) add(right, 'button', '🔊 বাংলা').onclick = () => say(e.bn[0], 'bn-BD');
   }
 }
+for (const b of document.querySelectorAll('.legend button')) b.onclick = () => {
+  tone = tone === b.dataset.t ? '' : b.dataset.t;
+  for (const x of document.querySelectorAll('.legend button')) x.setAttribute('aria-pressed', x.dataset.t === tone);
+  search();
+};
 q.oninput = () => { clearTimeout(timer); timer = setTimeout(search, 250); };
 fetch('dict.json')
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
