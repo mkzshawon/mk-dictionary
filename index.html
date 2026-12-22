@@ -23,13 +23,16 @@ footer{font-size:.8rem;margin-top:30px}a{color:var(--link)}
 .banner button{margin:0;padding:8px 18px;font-size:1rem}
 .banner button[aria-current="true"]{background:var(--link);color:#05070a;font-weight:700}
 .ar{font-size:2rem}[hidden]{display:none!important}
+#letters{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
+#letters button{margin:0;min-width:40px;font-size:1.3rem}
+#letters button[aria-pressed="true"]{background:var(--link);color:#05070a}
 </style>
 </head>
 <body>
 <nav class="banner"><button data-lang="arabic">Arabic</button><button data-lang="chinese">Chinese</button><button data-lang="italian">Italian</button><button data-lang="german">German</button><button data-lang="japanese">Japanese</button></nav>
 <main>
 <h1>MK Dictionary</h1>
-<section id="other"><h2 id="title"></h2><input id="oq" autocomplete="off"><p id="ostatus"></p><div id="oout"></div></section>
+<section id="other"><h2 id="title"></h2><input id="oq" autocomplete="off"><div id="letters" dir="rtl"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>আরও দেখুন</button></section>
 <section id="zh" hidden>
 <p class="sub">中文 · English · বাংলা</p>
 <input id="q" placeholder="中文 / pinyin / English / বাংলা" autocomplete="off">
@@ -193,11 +196,30 @@ fetch('dict.json')
 const other = {arabic: 'ar-SA', italian: 'it-IT', german: 'de-DE', japanese: 'ja-JP'};
 let lang = '', rows = [];
 const fold = s => s.toLowerCase().normalize().replace(/[\u064b-\u0652\u0670\u0640]/g, '').replace(/[أإآ]/g, 'ا');
+// Arabic alphabetical order (vowel marks ignored) and the letter bar
+const abc = Array.from('ابتثجحخدذرزسشصضطظعغفقكلمنهوي');
+const collator = new Intl.Collator('ar');
+let letter = '', limit = 50;
+function sortArabic() {
+  const keyed = rows.map(r => [fold(r[0]), r]);
+  const other = k => abc.includes(k[0]) || 'ءؤئ'.includes(k[0]) ? 0 : 1;
+  keyed.sort((a, b) => other(a[0]) - other(b[0]) || collator.compare(a[0], b[0]));
+  rows = keyed.map(x => x[1]);
+}
+function drawLetters() {
+  $('letters').textContent = '';
+  if (lang !== 'arabic') return;
+  for (const c of abc) {
+    const b = add($('letters'), 'button', c);
+    b.setAttribute('aria-pressed', c === letter);
+    b.onclick = () => { letter = letter === c ? '' : c; limit = 50; $('oq').value = ''; drawLetters(); drawOther(); };
+  }
+}
 function drawOther() {
   const k = fold($('oq').value.trim());
   $('oout').textContent = '';
   if (!rows.length) return;
-  let hits = rows;
+  let hits = !k && letter ? rows.filter(r => fold(r[0])[0] === letter) : rows;
   if (k) {
     // 0 = exact, 1 = starts with, 2 = contains
     const rank = r => {
@@ -209,10 +231,11 @@ function drawOther() {
       return best;
     };
     hits = rows.map(r => [rank(r), r]).filter(x => x[0] < 9)
-      .sort((x, y) => x[0] - y[0] || x[1][0].length - y[1][0].length).map(x => x[1]);
+      .sort((x, y) => x[0] - y[0] || collator.compare(fold(x[1][0]), fold(y[1][0]))).map(x => x[1]);
   }
   $('ostatus').textContent = hits.length + ' টি শব্দ';
-  for (const [word, pron, bn, en] of hits.slice(0, 50)) {
+  $('more').hidden = hits.length <= limit;
+  for (const [word, pron, bn, en] of hits.slice(0, limit)) {
     const card = add($('oout'), 'article', ''), left = add(card, 'div', ''), right = add(card, 'div', '');
     const w = add(left, 'div', word, 'ar'); w.dir = 'auto'; w.lang = other[lang];
     add(left, 'div', pron, 'py');
@@ -234,18 +257,21 @@ async function show() {
   const current = lang, name = current[0].toUpperCase() + current.slice(1);
   $('title').textContent = name + ' · English · বাংলা';
   $('oq').placeholder = name + ' / English / বাংলা';
-  $('oq').value = ''; $('oout').textContent = ''; rows = [];
+  $('oq').value = ''; $('oout').textContent = ''; rows = []; letter = ''; limit = 50;
+  $('more').hidden = true; drawLetters();
   $('ostatus').textContent = 'লোড হচ্ছে...';
   const text = await fetch('data/' + current + '.tsv', {cache: 'no-cache'})
     .then(r => r.ok ? r.text() : '').catch(() => '');
   if (current !== lang) return;
   rows = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.split('\t')).filter(c => c.length === 4);
+  if (current === 'arabic') sortArabic();
   $('ostatus').textContent = rows.length ? '' : 'এই অভিধান তৈরি করা হচ্ছে।';
   drawOther();
 }
 for (const b of document.querySelectorAll('.banner button')) b.onclick = () => location.hash = b.dataset.lang;
 let otherTimer;
-$('oq').oninput = () => { clearTimeout(otherTimer); otherTimer = setTimeout(drawOther, 300); };
+$('oq').oninput = () => { clearTimeout(otherTimer); otherTimer = setTimeout(() => { letter = ''; limit = 50; drawLetters(); drawOther(); }, 300); };
+$('more').onclick = () => { limit += 50; drawOther(); };
 window.onhashchange = show;
 show();
 </script>
