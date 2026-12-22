@@ -5,18 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MK Dictionary</title>
 <style>
-:root{--bg:#f7f3ec;--card:#fff;--ink:#1f2329;--soft:#667;--red:#a3231a;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#15171b;--card:#20242a;--ink:#eee;--soft:#a5abb5;--red:#ff7b6e;color-scheme:dark}}
+:root{--bg:#05070a;--card:#141c24;--head:#202d3d;--ink:#eef1f5;--soft:#9aa6b5;--link:#7d97ff;--t1:#ff4d4d;--t2:#e39a1c;--t3:#2fbf2f;--t4:#5b7cff;--t5:#b8bec7;color-scheme:dark}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Noto Sans Bengali",sans-serif}
-main{max-width:720px;margin:auto;padding:32px 16px}
-h1{color:var(--red);text-align:center;margin:0}
-.sub,#status{color:var(--soft);text-align:center}
-input{box-sizing:border-box;width:100%;font-size:1.1rem;padding:14px 20px;border:2px solid var(--red);border-radius:30px;background:var(--card);color:var(--ink)}
-article{background:var(--card);border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 1px 4px #0002}
-.hz{font-size:2rem;margin-right:10px}.py{color:var(--red);font-size:1.1rem}
-.bn{font-size:1.15rem;font-weight:600}
-button{margin:4px 6px 0 0;padding:6px 14px;border:1px solid var(--red);border-radius:20px;background:none;color:var(--red);cursor:pointer}
-footer{text-align:center;color:var(--soft);font-size:.8rem;margin-top:30px}a{color:inherit}
+main{max-width:1200px;margin:auto;padding:24px 14px}
+h1{margin:0;color:var(--link)}.sub,#status,footer{color:var(--soft)}
+input{box-sizing:border-box;width:100%;max-width:520px;font-size:1.2rem;padding:11px 14px;border:1px solid #3a4a60;border-radius:8px;background:var(--card);color:var(--ink)}
+.legend span{margin-right:14px;font-size:.9rem}
+article{display:grid;grid-template-columns:220px 1fr;gap:14px;background:var(--card);border-bottom:1px solid #2a3440;padding:12px}
+article:nth-child(even){background:#111821}
+.hz{font-size:2rem;font-family:"Noto Serif SC",SimSun,serif}.trad{font-size:1.2rem;color:var(--soft)}
+.py{font-size:1.05rem}.bn{font-size:1.15rem;font-weight:600;color:#ffd76a;margin-bottom:4px}
+.t1{color:var(--t1)}.t2{color:var(--t2)}.t3{color:var(--t3)}.t4{color:var(--t4)}.t5{color:var(--t5)}
+button{margin:8px 8px 0 0;padding:4px 12px;border:1px solid #3a4a60;border-radius:16px;background:var(--head);color:var(--ink);cursor:pointer}
+footer{font-size:.8rem;margin-top:30px}a{color:var(--link)}
+@media(max-width:600px){article{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -24,6 +26,7 @@ footer{text-align:center;color:var(--soft);font-size:.8rem;margin-top:30px}a{col
 <h1>MK Dictionary</h1>
 <p class="sub">中文 · English · বাংলা</p>
 <input id="q" placeholder="中文 / pinyin / English / বাংলা" autocomplete="off">
+<p class="legend"><span class="t1">১ম tone</span><span class="t2">২য় tone</span><span class="t3">৩য় tone</span><span class="t4">৪র্থ tone</span><span class="t5">নিরপেক্ষ</span></p>
 <p id="status">অভিধান লোড হচ্ছে...</p>
 <div id="out"></div>
 <footer>Data: <a href="https://cc-cedict.org/wiki/">CC-CEDICT</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Modified: JSON format, Bangla meanings added.</footer>
@@ -74,6 +77,22 @@ function add(parent, tag, text, cls) {
   parent.append(el);
   return el;
 }
+const syllable = /([A-Za-zÜü:]+[1-5])/;
+// colour each Chinese character by the tone of its syllable
+function hanzi(parent, word, py, cls) {
+  const tones = py.split(syllable).filter((x, i) => i % 2).map(x => x.slice(-1));
+  const chars = Array.from(word);
+  const match = chars.filter(c => /\p{Script=Han}/u.test(c)).length === tones.length;
+  const box = add(parent, 'span', '', cls);
+  let n = 0;
+  for (const c of chars) add(box, 'span', c, match && /\p{Script=Han}/u.test(c) ? 't' + tones[n++] : '');
+}
+function pinyin(parent, py) {
+  const box = add(parent, 'div', '', 'py');
+  py.split(syllable).forEach((x, i) => {
+    if (x) add(box, 'span', i % 2 ? toned(x) : x, i % 2 ? 't' + x.slice(-1) : '');
+  });
+}
 function search() {
   out.textContent = '';
   const k = q.value.trim().toLowerCase().normalize();
@@ -86,14 +105,15 @@ function search() {
   status.textContent = hits.length ? hits.length + ' টি ফলাফল' : 'কিছু পাওয়া যায়নি';
   for (const [, e] of hits.slice(0, 50)) {
     const card = add(out, 'article', '');
-    add(card, 'span', e.simp, 'hz');
-    if (e.trad !== e.simp) add(card, 'span', '(' + e.trad + ') ');
-    add(card, 'span', toned(e.pinyin), 'py');
-    if (e.bn.length) add(card, 'div', e.bn.join(', '), 'bn');
-    add(card, 'div', e.en.join(' / '));
-    add(card, 'button', '🔊 中文').onclick = () => say(e.simp, 'zh-CN');
-    add(card, 'button', '🔊 English').onclick = () => say(e.g[0] || e.en[0], 'en-US');
-    if (e.bn.length) add(card, 'button', '🔊 বাংলা').onclick = () => say(e.bn[0], 'bn-BD');
+    const left = add(card, 'div', ''), right = add(card, 'div', '');
+    hanzi(left, e.simp, e.pinyin, 'hz');
+    if (e.trad !== e.simp) { add(left, 'span', ' '); hanzi(left, e.trad, e.pinyin, 'trad'); }
+    pinyin(left, e.pinyin);
+    if (e.bn.length) add(right, 'div', e.bn.join(', '), 'bn');
+    add(right, 'div', e.en.join(' / '));
+    add(right, 'button', '🔊 中文').onclick = () => say(e.simp, 'zh-CN');
+    add(right, 'button', '🔊 English').onclick = () => say(e.g[0] || e.en[0], 'en-US');
+    if (e.bn.length) add(right, 'button', '🔊 বাংলা').onclick = () => say(e.bn[0], 'bn-BD');
   }
 }
 q.oninput = () => { clearTimeout(timer); timer = setTimeout(search, 250); };
