@@ -61,12 +61,22 @@ function score(e, k, p) {
       || (k.length > 2 && e.g.some(x => (' ' + x).includes(' ' + k)))) return 2;
   return 9;
 }
+// male Bangla voices offered by Microsoft Edge (bn-BD first)
+const maleBangla = ['Pradeep', 'Bashkar'];
+speechSynthesis.getVoices(); // asks the browser to start loading its voice list
 function say(text, lang) {
   const u = new SpeechSynthesisUtterance(text);
   u.lang = lang;
-  const voices = speechSynthesis.getVoices();
-  if (voices.length && !voices.some(v => v.lang.startsWith(lang.slice(0, 2))))
-    status.textContent = 'এই ডিভাইসে এই ভাষার কণ্ঠ পাওয়া যায়নি।';
+  const voices = speechSynthesis.getVoices()
+    .filter(v => v.lang.replace('_', '-').startsWith(lang.slice(0, 2)));
+  if (lang === 'bn-BD') {
+    const male = maleBangla.map(n => voices.find(v => v.name.includes(n))).find(Boolean);
+    const voice = male || voices[0];
+    if (voice) { u.voice = voice; u.lang = voice.lang; }
+    status.textContent = male ? 'বাংলা কণ্ঠ: ' + male.name
+      : voice ? 'পুরুষ বাংলা কণ্ঠ পাওয়া যায়নি। Microsoft Edge ব্যবহার করে দেখুন।'
+      : 'বাংলা কণ্ঠ পাওয়া যায়নি। Microsoft Edge ব্যবহার করে দেখুন।';
+  }
   speechSynthesis.cancel();
   speechSynthesis.speak(u);
 }
