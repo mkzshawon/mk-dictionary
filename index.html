@@ -1,0 +1,42 @@
+
+<!doctype html><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MK Dictionary</title>
+<input id="q" placeholder="中文 / pinyin / English / বাংলা">
+<div id="out"></div>
+<script>
+let data = [];
+const q = document.getElementById('q'), out = document.getElementById('out');
+const norm = s => s.toLowerCase().replace(/[\s1-5-]/g, '');
+function say(text, lang) {
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+function button(label, text, lang) {
+  const b = document.createElement('button');
+  b.textContent = label;
+  b.onclick = () => say(text, lang);
+  return b;
+}
+q.oninput = () => {
+  out.textContent = '';
+  const k = q.value.trim().toLowerCase();
+  if (!k) return;
+  const p = norm(k);
+  data.filter(e => e.simp.includes(k) || e.trad.includes(k)
+      || (p && norm(e.pinyin).startsWith(p))
+      || [...e.en, ...e.bn].join(' ').toLowerCase().includes(k))
+    .slice(0, 50).forEach(e => {
+      const d = document.createElement('p');
+      d.textContent = `${e.simp} (${e.trad}) [${e.pinyin}] `
+        + `${e.en.join(' / ')} — ${e.bn.join(', ')} `;
+      d.append(button('中', e.simp, 'zh-CN'),
+               button('EN', e.en[0], 'en-US'));
+      if (e.bn.length) d.append(button('বাং', e.bn[0], 'bn-BD'));
+      out.append(d);
+    });
+};
+fetch('dict.json').then(r => r.json()).then(j => data = j);
+</script>
