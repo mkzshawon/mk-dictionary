@@ -27,13 +27,14 @@ footer{font-size:.8rem;margin-top:30px}a{color:var(--link)}
 .kr{display:flex;justify-content:center;gap:5px;margin-bottom:5px}
 #letters button{margin:0;padding:8px 0;flex:1;min-width:0;max-width:46px;border-radius:8px;font-size:1.3rem}
 #letters button.wide{max-width:110px;flex:2;font-size:.95rem}
+#modes button[aria-current="true"]{background:var(--link);color:#05070a;font-weight:700}
 </style>
 </head>
 <body>
 <nav class="banner"><button data-lang="arabic">Arabic</button><button data-lang="chinese">Chinese</button><button data-lang="italian">Italian</button><button data-lang="german">German</button><button data-lang="japanese">Japanese</button></nav>
 <main>
 <h1>MK Dictionary</h1>
-<section id="other"><h2 id="title"></h2><input id="oq" autocomplete="off" dir="auto"><div id="letters" dir="rtl"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>আরও দেখুন</button></section>
+<section id="other"><h2 id="title"></h2><p id="modes"><button id="m-words">শব্দ (FreeDict)</button> <button id="m-root">Root (Lane)</button></p><input id="oq" autocomplete="off" dir="auto"><div id="letters" dir="rtl"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>আরও দেখুন</button></section>
 <section id="zh" hidden>
 <p class="sub">中文 · English · বাংলা</p>
 <input id="q" placeholder="中文 / pinyin / English / বাংলা" autocomplete="off">
@@ -41,7 +42,7 @@ footer{font-size:.8rem;margin-top:30px}a{color:var(--link)}
 <p id="status">অভিধান লোড হচ্ছে...</p>
 <div id="out"></div>
 </section>
-<footer>Data: <a href="https://cc-cedict.org/wiki/">CC-CEDICT</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Modified: JSON format, Bangla meanings added.<br>Arabic: <a href="https://freedict.org/">FreeDict</a> / Arabeyes.org, <a href="LICENSE-ARABIC.txt">GPL 2.0+</a>.</footer>
+<footer>Data: <a href="https://cc-cedict.org/wiki/">CC-CEDICT</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Modified: JSON format, Bangla meanings added.<br>Arabic: <a href="https://freedict.org/">FreeDict</a> / Arabeyes.org, <a href="LICENSE-ARABIC.txt">GPL 2.0+</a>.<br>Root: Lane's Lexicon, Perseus / Alpheios, <a href="LICENSE-LANE.txt">CC BY-SA 3.0 US</a>.</footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -226,6 +227,7 @@ function drawLetters() {
   });
 }
 function drawOther() {
+  if (laneMode) return drawLane();
   const k = fold($('oq').value.trim());
   $('oout').textContent = '';
   if (!rows.length) return;
@@ -252,7 +254,7 @@ function drawOther() {
     if (bn) add(right, 'div', bn.split(';').join(', '), 'bn');
     add(right, 'div', en);
     const name = lang[0].toUpperCase() + lang.slice(1);
-    add(right, 'button', '🔊 ' + name).onclick = () => say(word, other[lang]);
+    add(right, 'button', '🔊 ' + name).onclick = () => lang === 'arabic' ? sayArabic(word) : say(word, other[lang]);
     add(right, 'button', '🔊 English').onclick = () => say(en, 'en-US');
     if (bn) add(right, 'button', '🔊 বাংলা').onclick = () => sayBangla(bn.split(';')[0]);
   }
@@ -264,6 +266,10 @@ async function show() {
   $('zh').hidden = lang !== 'chinese';
   $('other').hidden = lang === 'chinese';
   if (lang === 'chinese') return loadChinese();
+  $('modes').hidden = lang !== 'arabic';
+  if (lang !== 'arabic') laneMode = false;
+  $('m-words').setAttribute('aria-current', !laneMode);
+  $('m-root').setAttribute('aria-current', laneMode);
   const current = lang, name = current[0].toUpperCase() + current.slice(1);
   $('title').textContent = name + ' · English · বাংলা';
   $('oq').placeholder = name + ' / English / বাংলা';
@@ -275,7 +281,7 @@ async function show() {
   if (current !== lang) return;
   rows = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.split('\t')).filter(c => c.length === 4);
   if (current === 'arabic') sortArabic();
-  $('ostatus').textContent = rows.length ? '' : 'এই অভিধান তৈরি করা হচ্ছে।';
+  if (!laneMode) $('ostatus').textContent = rows.length ? '' : 'এই অভিধান তৈরি করা হচ্ছে।';
   drawOther();
 }
 for (const b of document.querySelectorAll('.banner button')) b.onclick = () => location.hash = b.dataset.lang;
@@ -283,6 +289,69 @@ let otherTimer;
 $('oq').oninput = () => { clearTimeout(otherTimer); otherTimer = setTimeout(typed, 300); };
 $('more').onclick = () => { limit += 50; drawOther(); };
 window.onhashchange = show;
+// Lane's Lexicon "Root" section of the Arabic page
+let laneMode = false, laneIndex, arAudio = {}, arPlayer;
+const laneFiles = {};
+fetch('audio/ar/index.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : {}).then(j => arAudio = j).catch(() => {});
+function sayArabic(text) {
+  if (arAudio[text]) {
+    if (arPlayer) arPlayer.pause();
+    arPlayer = new Audio('audio/ar/' + arAudio[text]);
+    return arPlayer.play();
+  }
+  const u = new SpeechSynthesisUtterance(text);
+  const voices = speechSynthesis.getVoices().filter(v => v.lang.startsWith('ar'));
+  const male = voices.find(v => /Hamed|Shakir|Naayf|Fahed|Bassel/.test(v.name));
+  u.lang = 'ar-SA';
+  if (male || voices[0]) { u.voice = male || voices[0]; u.lang = u.voice.lang; }
+  if (!voices.length) $('ostatus').textContent = 'আরবি কণ্ঠ পাওয়া যায়নি। Microsoft Edge ব্যবহার করে দেখুন।';
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+function showRoot(root, entries) {
+  $('oout').textContent = '';
+  $('more').hidden = true;
+  add($('oout'), 'h2', root).dir = 'rtl';
+  for (const [word, text] of entries) {
+    const card = add($('oout'), 'article', ''), left = add(card, 'div', ''), right = add(card, 'div', '');
+    add(left, 'div', word || root, 'ar').dir = 'rtl';
+    add(left, 'button', '🔊 উচ্চারণ').onclick = () => sayArabic(word || root);
+    const d = add(right, 'details', '');
+    add(d, 'summary', text.slice(0, 160) + (text.length > 160 ? ' …' : ''));
+    add(d, 'p', text).dir = 'auto';
+  }
+}
+async function drawLane() {
+  const k = fold($('oq').value.trim()).replace(/ٱ/g, 'ا');
+  $('oout').textContent = ''; $('more').hidden = true;
+  if (!k) { $('ostatus').textContent = 'root-এর অক্ষর চাপুন, যেমন ك ت ب'; return; }
+  $('ostatus').textContent = 'লোড হচ্ছে...';
+  try {
+    laneIndex = laneIndex || await (await fetch('data/lane/index.json')).json();
+    const file = laneIndex[k[0]];
+    if (!file) { $('ostatus').textContent = 'কিছু পাওয়া যায়নি'; return; }
+    laneFiles[file] = laneFiles[file] || fetch('data/lane/' + file).then(r => r.json());
+    const data = await laneFiles[file];
+    if (!laneMode || fold($('oq').value.trim()).replace(/ٱ/g, 'ا') !== k) return;
+    const hits = Object.keys(data).filter(r => fold(r).startsWith(k)).sort((a, b) => collator.compare(fold(a), fold(b)));
+    $('ostatus').textContent = hits.length + ' টি root';
+    const box = add($('oout'), 'div', '');
+    box.dir = 'rtl';
+    for (const r of hits.slice(0, 200)) add(box, 'button', r, 'ar').onclick = () => showRoot(r, data[r]);
+    if (data[k]) showRoot(k, data[k]);
+  } catch (e) {
+    for (const f in laneFiles) delete laneFiles[f];
+    $('ostatus').textContent = 'Root ডেটা লোড হয়নি।';
+  }
+}
+function setLane(on) {
+  laneMode = on;
+  $('m-words').setAttribute('aria-current', !on);
+  $('m-root').setAttribute('aria-current', on);
+  on ? drawLane() : drawOther();
+}
+$('m-words').onclick = () => setLane(false);
+$('m-root').onclick = () => setLane(true);
 show();
 </script>
 </body>

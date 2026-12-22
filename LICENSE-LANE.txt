@@ -1,0 +1,4 @@
+Root data (data/lane/): E. W. Lane, An Arabic-English Lexicon (1863-93).
+Digitization: Perseus Digital Library, Tufts University; corrections: Alpheios Project.
+License: CC BY-SA 3.0 US (http://creativecommons.org/licenses/by-sa/3.0/us/).
+Modified: converted to JSON.
