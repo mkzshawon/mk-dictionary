@@ -19,16 +19,24 @@ article:nth-child(even){background:#111821}
 button{margin:8px 8px 0 0;padding:4px 12px;border:1px solid #3a4a60;border-radius:16px;background:var(--head);color:var(--ink);cursor:pointer}
 footer{font-size:.8rem;margin-top:30px}a{color:var(--link)}
 @media(max-width:600px){article{grid-template-columns:1fr}}
+.banner{width:100%;box-sizing:border-box;display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px;padding:14px;background:linear-gradient(90deg,#1b2a4a,#3a1c4a)}
+.banner button{margin:0;padding:8px 18px;font-size:1rem}
+.banner button[aria-current="true"]{background:var(--link);color:#05070a;font-weight:700}
+.ar{font-size:2rem}[hidden]{display:none!important}
 </style>
 </head>
 <body>
+<nav class="banner"><button data-lang="arabic">Arabic</button><button data-lang="chinese">Chinese</button><button data-lang="italian">Italian</button><button data-lang="german">German</button><button data-lang="japanese">Japanese</button></nav>
 <main>
 <h1>MK Dictionary</h1>
+<section id="other"><h2 id="title"></h2><input id="oq" autocomplete="off"><p id="ostatus"></p><div id="oout"></div></section>
+<section id="zh" hidden>
 <p class="sub">中文 · English · বাংলা</p>
 <input id="q" placeholder="中文 / pinyin / English / বাংলা" autocomplete="off">
 <p class="legend"><button class="t1" data-t="1" aria-pressed="false">১ম tone</button><button class="t2" data-t="2" aria-pressed="false">২য় tone</button><button class="t3" data-t="3" aria-pressed="false">৩য় tone</button><button class="t4" data-t="4" aria-pressed="false">৪র্থ tone</button><button class="t5" data-t="5" aria-pressed="false">নিরপেক্ষ</button></p>
 <p id="status">অভিধান লোড হচ্ছে...</p>
 <div id="out"></div>
+</section>
 <footer>Data: <a href="https://cc-cedict.org/wiki/">CC-CEDICT</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Modified: JSON format, Bangla meanings added.</footer>
 </main>
 <script>
@@ -155,6 +163,10 @@ const bangla = fetch('data/bangla.tsv', {cache: 'no-cache'})
     .filter(c => c.length >= 4)
     .map(([t, s, py, bn, en]) => [bnKey(t, s, py),
       {trad: t, simp: s, pinyin: py, bn: bn.split(';').map(x => x.trim()), en}])));
+let zhStarted = false;
+function loadChinese() {
+  if (zhStarted) return;
+  zhStarted = true;
 fetch('dict.json')
   .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
   .then(async j => {
@@ -175,6 +187,52 @@ fetch('dict.json')
     search();
   })
   .catch(() => status.textContent = 'dict.json লোড হয়নি। ফাইলটি repo-তে আছে কি না দেখুন।');
+}
+
+// other languages: data/<name>.tsv = word, pronunciation, Bangla, English
+const other = {arabic: 'ar-SA', italian: 'it-IT', german: 'de-DE', japanese: 'ja-JP'};
+let lang = '', rows = [];
+function drawOther() {
+  const k = $('oq').value.trim().toLowerCase().normalize();
+  $('oout').textContent = '';
+  if (!rows.length) return;
+  const hits = rows.filter(r => !k || r.some(x => x.toLowerCase().normalize().includes(k)));
+  $('ostatus').textContent = hits.length + ' টি শব্দ';
+  for (const [word, pron, bn, en] of hits.slice(0, 50)) {
+    const card = add($('oout'), 'article', ''), left = add(card, 'div', ''), right = add(card, 'div', '');
+    const w = add(left, 'div', word, 'ar'); w.dir = 'auto'; w.lang = other[lang];
+    add(left, 'div', pron, 'py');
+    add(right, 'div', bn.split(';').join(', '), 'bn');
+    add(right, 'div', en);
+    const name = lang[0].toUpperCase() + lang.slice(1);
+    add(right, 'button', '🔊 ' + name).onclick = () => say(word, other[lang]);
+    add(right, 'button', '🔊 English').onclick = () => say(en, 'en-US');
+    add(right, 'button', '🔊 বাংলা').onclick = () => sayBangla(bn.split(';')[0]);
+  }
+}
+async function show() {
+  const wanted = location.hash.slice(1);
+  lang = wanted === 'chinese' || other[wanted] ? wanted : 'arabic';
+  for (const b of document.querySelectorAll('.banner button')) b.setAttribute('aria-current', b.dataset.lang === lang);
+  $('zh').hidden = lang !== 'chinese';
+  $('other').hidden = lang === 'chinese';
+  if (lang === 'chinese') return loadChinese();
+  const current = lang, name = current[0].toUpperCase() + current.slice(1);
+  $('title').textContent = name + ' · English · বাংলা';
+  $('oq').placeholder = name + ' / English / বাংলা';
+  $('oq').value = ''; $('oout').textContent = ''; rows = [];
+  $('ostatus').textContent = 'লোড হচ্ছে...';
+  const text = await fetch('data/' + current + '.tsv', {cache: 'no-cache'})
+    .then(r => r.ok ? r.text() : '').catch(() => '');
+  if (current !== lang) return;
+  rows = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.split('\t')).filter(c => c.length === 4);
+  $('ostatus').textContent = 'এই অভিধান তৈরি করা হচ্ছে।';
+  drawOther();
+}
+for (const b of document.querySelectorAll('.banner button')) b.onclick = () => location.hash = b.dataset.lang;
+$('oq').oninput = drawOther;
+window.onhashchange = show;
+show();
 </script>
 </body>
 </html>
