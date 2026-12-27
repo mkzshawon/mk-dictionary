@@ -66,12 +66,23 @@ main{margin:0;max-width:none;padding:24px 50px}
 .word .ar{font-family:"Scheherazade New",var(--font);font-size:2.6rem;line-height:2}
 .wbn{color:var(--soft);text-align:center}
 @media(max-width:600px){main{padding:16px 14px}.banner{padding:12px 14px}}
+.word .ham_wasl,.word .laam_shamsiyah,.word .slnt,.word .silent{color:#8b95a5}
+.word .madda_normal{color:#6ea0ff}
+.word .madda_permissible{color:#8b7bff}
+.word .madda_necessary{color:#c46bff}
+.word .madda_obligatory{color:#ff5fb0}
+.word .qalaqah{color:#ff5a5a}
+.word .ghunnah,.word .idgham_ghunnah{color:#ff9d2e}
+.word .ikhafa,.word .ikhafa_shafawi{color:#d9c23c}
+.word .iqlab{color:#35d0d0}
+.word .idgham_shafawi,.word .idgham_wo_ghunnah,.word .idgham_mutajanisayn,.word .idgham_mutaqaribayn{color:#3fc45a}
+.trans{text-align:left;margin:14px 0 0;line-height:1.8}.trans small{color:var(--soft)}
 </style>
 </head>
 <body>
 <nav class="banner"><span class="brand">MK Dictionary</span><button data-lang="arabic">Arabic</button><button data-lang="chinese">Chinese</button><button data-lang="italian">Italian</button><button data-lang="german">German</button><button data-lang="japanese">Japanese</button></nav>
 <main>
-<section id="other"><h2 id="title"></h2><nav id="sections"><button data-s="dict">Dictionary</button><button data-s="grammar">Grammar</button><button data-s="quran">Al Quran</button></nav><p id="soon" hidden></p><div id="quran" hidden><div class="qbar"><select id="surah" aria-label="Surah"></select><button id="qplay">▶ Play surah</button><button id="qstop">■ Stop</button></div><p id="qstatus"></p><div id="ayahs"></div><button id="qmore" hidden>Load more</button><p>Qur’an text and Bangla word-by-word meanings: <a href="https://quran.com/">Quran.com</a> (Quran Foundation). Recitation: Mishari Rashid Alafasy. With sincere gratitude.</p></div><div id="dict"><p id="modes"><button id="m-words">Words (FreeDict)</button> <button id="m-root">Root (Lane)</button></p><input id="oq" autocomplete="off" dir="auto"><div id="letters" dir="ltr"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>Show more</button></div></section>
+<section id="other"><h2 id="title"></h2><nav id="sections"><button data-s="dict">Dictionary</button><button data-s="grammar">Grammar</button><button data-s="quran">Al Quran</button></nav><p id="soon" hidden></p><div id="quran" hidden><div class="qbar"><select id="surah" aria-label="Surah"></select><button id="qplay">▶ Play surah</button><button id="qstop">■ Stop</button><button id="qsave">⬇ Save surah + audio</button><button id="qsaveall">⬇ Save all text</button></div><p><span style="color:#6ea0ff">● Madd</span> &nbsp; <span style="color:#ff5a5a">● Qalqalah</span> &nbsp; <span style="color:#ff9d2e">● Ghunnah</span> &nbsp; <span style="color:#d9c23c">● Ikhfa</span> &nbsp; <span style="color:#35d0d0">● Iqlab</span> &nbsp; <span style="color:#3fc45a">● Idgham</span> &nbsp; <span style="color:#8b95a5">● Silent</span></p><p id="qstatus"></p><div id="ayahs"></div><button id="qmore" hidden>Load more</button><p>Qur’an text and Bangla word-by-word meanings: <a href="https://quran.com/">Quran.com</a> (Quran Foundation). Bangla translation: as named under each ayah. Recitation: Mishari Rashid Alafasy. With sincere gratitude.</p></div><div id="dict"><p id="modes"><button id="m-words">Words (FreeDict)</button> <button id="m-root">Root (Lane)</button></p><input id="oq" autocomplete="off" dir="auto"><div id="letters" dir="ltr"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>Show more</button></div></section>
 <section id="zh" hidden>
 <p class="sub">中文 · English · বাংলা</p>
 <input id="q" placeholder="中文 / pinyin / English / বাংলা" autocomplete="off">
@@ -458,35 +469,6 @@ qAudio.onended = () => {
   if (playAll && playing && playing.nextElementSibling) playAyah(playing.nextElementSibling);
   else stopQuran();
 };
-async function loadAyahs(page) {
-  const id = ++qRequest;
-  $('qstatus').textContent = 'Loading...'; $('qmore').hidden = true;
-  try {
-    const r = await fetch(`${Q}/verses/by_chapter/${surah}?language=bn&words=true&word_fields=text_uthmani&per_page=50&page=${page}`);
-    if (!r.ok) throw new Error(r.status);
-    const j = await r.json();
-    if (id !== qRequest) return;
-    for (const v of j.verses) {
-      const card = add($('ayahs'), 'article', '', 'ayah');
-      card.dataset.key = v.verse_key;
-      const play = add(card, 'button', '▶ ' + v.verse_key);
-      play.onclick = () => { playAll = false; playAyah(card); };
-      const line = add(card, 'div', '', 'words');
-      line.dir = 'rtl';
-      for (const w of v.words) {
-        const box = add(line, 'div', '', 'word');
-        const end = w.char_type_name === 'end';
-        add(box, 'span', end ? '﴿' + (w.text_uthmani || w.text) + '﴾' : w.text_uthmani || w.text, 'ar');
-        add(box, 'span', end ? '(' + bnNum(v.verse_number) + ')' : (w.translation && w.translation.text) || '', 'wbn').dir = 'ltr';
-      }
-    }
-    nextPage = j.pagination.next_page;
-    $('qmore').hidden = !nextPage;
-    $('qstatus').textContent = '';
-  } catch (e) {
-    if (id === qRequest) $('qstatus').textContent = 'Could not load from quran.com. Please try again.';
-  }
-}
 function openSurah(n) {
   surah = n; stopQuran(); $('ayahs').textContent = '';
   loadAyahs(1);
@@ -507,6 +489,115 @@ $('surah').onchange = () => openSurah(+$('surah').value);
 $('qmore').onclick = () => loadAyahs(nextPage);
 $('qplay').onclick = () => { const first = $('ayahs').firstElementChild; if (first) { playAll = true; playAyah(first); } };
 $('qstop').onclick = stopQuran;
+const verseUrl = (s, p) => `${Q}/verses/by_chapter/${s}?language=bn&words=true&word_fields=text_uthmani&fields=text_uthmani_tajweed&translations=163&translation_fields=resource_name&per_page=50&page=${p}`;
+const parse = html => new DOMParser().parseFromString(html || '', 'text/html').body;
+// split the verse's tajweed markup into words; only text and rule names are kept
+function tajweedWords(html) {
+  const words = [[]];
+  const walk = (node, rule) => {
+    if (node.nodeType === 3) {
+      node.textContent.split(/(\s+)/).forEach(t => {
+        if (/^\s+$/.test(t)) words.push([]); else if (t) words[words.length - 1].push([t, rule]);
+      });
+    } else if (node.getAttribute && node.getAttribute('class') !== 'end') {
+      const own = node === root ? '' : node.getAttribute('class') || rule;
+      node.childNodes.forEach(c => walk(c, own));
+    }
+  };
+  const root = parse(html);
+  walk(root, '');
+  const out = [];
+  for (const w of words.filter(w => w.length)) {
+    // pause marks standing alone belong to the word before them
+    if (out.length && !/[\u0621-\u064a\u0671]/.test(w.map(x => x[0]).join(''))) out[out.length - 1].push([' ', ''], ...w);
+    else out.push(w);
+  }
+  return out;
+}
+function drawVerse(v) {
+  const card = add($('ayahs'), 'article', '', 'ayah');
+  card.dataset.key = v.verse_key;
+  add(card, 'button', '▶ ' + v.verse_key).onclick = () => { playAll = false; playAyah(card); };
+  const line = add(card, 'div', '', 'words');
+  line.dir = 'rtl';
+  const colored = tajweedWords(v.text_uthmani_tajweed);
+  const match = colored.length === v.words.filter(w => w.char_type_name !== 'end').length;
+  let n = 0;
+  for (const w of v.words) {
+    const box = add(line, 'div', '', 'word'), end = w.char_type_name === 'end';
+    const ar = add(box, 'span', '', 'ar');
+    if (end) ar.textContent = '﴿' + (w.text_uthmani || w.text) + '﴾';
+    else if (match) for (const [text, rule] of colored[n++]) add(ar, 'span', text, rule.replace(/[^a-z_]/g, ''));
+    else ar.textContent = w.text_uthmani || w.text;
+    add(box, 'span', end ? '(' + bnNum(v.verse_number) + ')' : (w.translation && w.translation.text) || '', 'wbn').dir = 'ltr';
+  }
+  for (const t of v.translations || []) {
+    const body = parse(t.text);
+    body.querySelectorAll('sup').forEach(x => x.remove());
+    const p = add(card, 'p', body.textContent, 'trans');
+    if (t.resource_name) add(p, 'small', ' — ' + t.resource_name);
+  }
+}
+async function loadAyahs(page) {
+  const id = ++qRequest;
+  $('qstatus').textContent = 'Loading...'; $('qmore').hidden = true;
+  try {
+    const r = await fetch(verseUrl(surah, page));
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    if (id !== qRequest) return;
+    j.verses.forEach(drawVerse);
+    nextPage = j.pagination.next_page;
+    $('qmore').hidden = !nextPage;
+    $('qstatus').textContent = '';
+  } catch (e) {
+    if (id === qRequest) $('qstatus').textContent = 'Not available. Connect to the internet or save this surah first.';
+  }
+}
+// ---- saving for offline use ----
+let saving = false;
+async function keep(cache, url) {
+  if (await cache.match(url)) return cache.match(url);
+  let res;
+  try { res = await fetch(url); } catch (e) {
+    if (url.startsWith(Q)) throw e;
+    res = await fetch(url, {mode: 'no-cors'});
+  }
+  if (!res.ok && res.type !== 'opaque') throw new Error(res.status);
+  await cache.put(url, res.clone());
+  return res;
+}
+async function saveSurah(cache, s, withAudio) {
+  for (let page = 1; page;) {
+    const j = await (await keep(cache, verseUrl(s, page))).json();
+    if (withAudio) for (const v of j.verses) {
+      const [a, b] = v.verse_key.split(':');
+      $('qstatus').textContent = 'Saving audio ' + v.verse_key + ' ...';
+      await keep(cache, reciter + pad(a) + pad(b) + '.mp3');
+    }
+    page = j.pagination.next_page;
+  }
+}
+async function save(all) {
+  if (saving || !('caches' in window)) return;
+  saving = true;
+  try {
+    const cache = await caches.open('mk-quran');
+    await keep(cache, Q + '/chapters?language=en');
+    for (let s = all ? 1 : surah, last = all ? 114 : surah; s <= last; s++) {
+      $('qstatus').textContent = `Saving surah ${s} ...`;
+      await saveSurah(cache, s, !all);
+    }
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+    $('qstatus').textContent = all ? 'All surahs saved for offline reading.' : 'This surah and its audio are saved.';
+  } catch (e) {
+    $('qstatus').textContent = 'Saving stopped (network or storage). Press the button again to continue.';
+  }
+  saving = false;
+}
+$('qsave').onclick = () => save(false);
+$('qsaveall').onclick = () => save(true);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 const soonText = {grammar: 'The Grammar section is being prepared.'};
 function openSection(s) {
   $('dict').hidden = s !== 'dict';
