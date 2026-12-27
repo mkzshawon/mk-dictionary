@@ -1,0 +1,4 @@
+Japanese data (data/japanese.tsv): JMdict/EDICT, property of the Electronic Dictionary Research
+and Development Group (EDRDG), used under its licence: https://www.edrdg.org/edrdg/licence.html
+JSON edition: https://github.com/scriptin/jmdict-simplified  (CC BY-SA 4.0)
+Modified: common words only, converted to TSV, romaji and a few Bangla meanings added.

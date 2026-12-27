@@ -107,7 +107,7 @@ body.quran-open #sections{position:sticky;top:0;z-index:20;margin-bottom:0;borde
 <p id="status">অভিধান লোড হচ্ছে...</p>
 <div id="out"></div>
 </section>
-<footer>Data: <a href="https://cc-cedict.org/wiki/">CC-CEDICT</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Modified: JSON format, Bangla meanings added.<br>Arabic: <a href="https://freedict.org/">FreeDict</a> / Arabeyes.org, <a href="LICENSE-ARABIC.txt">GPL 2.0+</a>.<br>Italian: <a href="https://freedict.org/">FreeDict</a> and <a href="https://www.wikdict.com/">WikDict</a> (Wiktionary), <a href="LICENSE-ITALIAN.txt">licence</a>.<br>Root: <a href="https://github.com/alpheios-project/lan">Lane's Arabic-English Lexicon</a>, <a href="LICENSE-LANE.txt">CC BY-SA 3.0 US</a>. With gratitude to Edward William Lane (1801–1876), the Perseus Digital Library and the Alpheios Project.<br>Bangla meanings and vowel marks (Mishkal) on FreeDict words are automatic and may contain errors. Automatic Bangla needs Chrome or Edge on a computer.</footer>
+<footer>Data: <a href="https://cc-cedict.org/wiki/">CC-CEDICT</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Modified: JSON format, Bangla meanings added.<br>Arabic: <a href="https://freedict.org/">FreeDict</a> / Arabeyes.org, <a href="LICENSE-ARABIC.txt">GPL 2.0+</a>.<br>Italian: <a href="https://freedict.org/">FreeDict</a> and <a href="https://www.wikdict.com/">WikDict</a> (Wiktionary), <a href="LICENSE-ITALIAN.txt">licence</a>.<br>German: <a href="https://freedict.org/">FreeDict</a>, based on the <a href="https://dict.tu-chemnitz.de/">Ding dictionary</a> (TU Chemnitz), <a href="LICENSE-GERMAN.txt">licence</a>.<br>Japanese: <a href="https://www.edrdg.org/jmdict/j_jmdict.html">JMdict</a> © <a href="https://www.edrdg.org/edrdg/licence.html">EDRDG</a>, via <a href="https://github.com/scriptin/jmdict-simplified">jmdict-simplified</a>, <a href="LICENSE-JAPANESE.txt">CC BY-SA 4.0</a>.<br>Root: <a href="https://github.com/alpheios-project/lan">Lane's Arabic-English Lexicon</a>, <a href="LICENSE-LANE.txt">CC BY-SA 3.0 US</a>. With gratitude to Edward William Lane (1801–1876), the Perseus Digital Library and the Alpheios Project.<br>Bangla meanings and vowel marks (Mishkal) on FreeDict words are automatic and may contain errors. Automatic Bangla needs Chrome or Edge on a computer.</footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -290,7 +290,7 @@ function drawOther() {
     const rank = r => {
       let best = 9;
       const extra = /[\u0980-\u09ff]/.test(k) ? banglaFor(split(r[3]), r[2]) : r[2].split(';');
-      for (const x of [r[0], r[1], ...extra, ...r[3].split(';')]) {
+      for (const x of [r[0], ...r[1].split(' '), ...extra, ...r[3].split(';')]) {
         const f = fold(x.trim()).replace(/^to /, '');
         best = Math.min(best, f === k ? 0 : f.startsWith(k) ? 1 : f.includes(k) ? 2 : 9);
       }
@@ -308,7 +308,7 @@ function drawOther() {
     const list = split(en), bangla = banglaFor(list, bn);
     meanings(right, list, bangla);
     const name = lang[0].toUpperCase() + lang.slice(1);
-    add(right, 'button', '🔊 ' + name).onclick = () => lang === 'arabic' ? sayArabic(word) : say(word, other[lang]);
+    add(right, 'button', '🔊 ' + name).onclick = () => lang === 'arabic' ? sayArabic(word) : say(lang === 'japanese' && pron ? pron.split(' ')[0] : word, other[lang]);
     add(right, 'button', '🔊 English').onclick = () => say(en, 'en-US');
   }
 }
@@ -389,8 +389,9 @@ async function show() {
   freeDict = null;
   rows = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.split('\t')).filter(c => c.length === 4);
   if (current === 'arabic') sortArabic();
-  else rows.sort((a, b) => a[0].localeCompare(b[0], current === 'italian' ? 'it' : undefined));
-  $('offline').hidden = current !== 'italian';
+  else rows.sort((a, b) => a[0].localeCompare(b[0], ({italian: 'it', german: 'de', japanese: 'ja'})[current]));
+  $('offline').hidden = current === 'arabic';
+  $('offline').dataset.lang = current;
   if (!laneMode) $('ostatus').textContent = rows.length ? '' : 'This dictionary is being prepared.';
   drawOther();
 }
@@ -547,9 +548,10 @@ $('qstop').onclick = stopQuran;
 $('offline').onclick = async () => {
   try {
     const c = await caches.open('mk-site');
-    await c.addAll(['./', 'index.html', 'data/italian.tsv']);
+    const l = $('offline').dataset.lang;
+    await c.addAll(['./', 'index.html', `data/${l}.tsv`]);
     await c.add('data/bangla_gloss.json').catch(() => {});
-    $('ostatus').textContent = 'Saved. The Italian dictionary now opens without internet.';
+    $('ostatus').textContent = 'Saved. This dictionary now opens without internet.';
   } catch (e) { $('ostatus').textContent = 'Could not save. Check the internet and try again.'; }
 };
 $('qgo').onclick = goToAyah;
