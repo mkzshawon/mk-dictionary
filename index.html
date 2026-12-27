@@ -54,12 +54,24 @@ main{margin:0;max-width:1400px}
 #sections{display:flex;flex-wrap:wrap;gap:8px;padding:10px;margin-bottom:12px;border-radius:10px;background:linear-gradient(90deg,#1b2a4a,#3a1c4a)}
 #sections button{margin:0;font-size:1.05rem;font-weight:700}
 #sections button[aria-current="true"]{background:var(--link);color:#05070a}
+/* the same 50px gap on both sides */
+main{margin:0;max-width:none;padding:24px 50px}
+.banner{padding:14px 50px}
+.qbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.qbar button,.qbar select{margin:0;padding:8px 14px;border-radius:8px;border:1px solid #3a4a60;background:var(--head);color:var(--ink);font:inherit}
+#quran article.ayah{display:block;border-radius:8px;margin:8px 0}
+#quran article.playing{outline:2px solid #ffd76a}
+.words{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:8px 22px;margin-top:8px}
+.word{display:flex;flex-direction:column;align-items:center;gap:4px}
+.word .ar{font-family:"Scheherazade New",var(--font);font-size:2.6rem;line-height:2}
+.wbn{color:var(--soft);text-align:center}
+@media(max-width:600px){main{padding:16px 14px}.banner{padding:12px 14px}}
 </style>
 </head>
 <body>
 <nav class="banner"><span class="brand">MK Dictionary</span><button data-lang="arabic">Arabic</button><button data-lang="chinese">Chinese</button><button data-lang="italian">Italian</button><button data-lang="german">German</button><button data-lang="japanese">Japanese</button></nav>
 <main>
-<section id="other"><h2 id="title"></h2><nav id="sections"><button data-s="dict">Dictionary</button><button data-s="grammar">Grammar</button><button data-s="quran">Al Quran</button></nav><p id="soon" hidden></p><div id="dict"><p id="modes"><button id="m-words">Words (FreeDict)</button> <button id="m-root">Root (Lane)</button></p><input id="oq" autocomplete="off" dir="auto"><div id="letters" dir="ltr"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>Show more</button></div></section>
+<section id="other"><h2 id="title"></h2><nav id="sections"><button data-s="dict">Dictionary</button><button data-s="grammar">Grammar</button><button data-s="quran">Al Quran</button></nav><p id="soon" hidden></p><div id="quran" hidden><div class="qbar"><select id="surah" aria-label="Surah"></select><button id="qplay">▶ Play surah</button><button id="qstop">■ Stop</button></div><p id="qstatus"></p><div id="ayahs"></div><button id="qmore" hidden>Load more</button><p>Qur’an text and Bangla word-by-word meanings: <a href="https://quran.com/">Quran.com</a> (Quran Foundation). Recitation: Mishari Rashid Alafasy. With sincere gratitude.</p></div><div id="dict"><p id="modes"><button id="m-words">Words (FreeDict)</button> <button id="m-root">Root (Lane)</button></p><input id="oq" autocomplete="off" dir="auto"><div id="letters" dir="ltr"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>Show more</button></div></section>
 <section id="zh" hidden>
 <p class="sub">中文 · English · বাংলা</p>
 <input id="q" placeholder="中文 / pinyin / English / বাংলা" autocomplete="off">
@@ -424,10 +436,83 @@ function setLane(on) {
   $('m-root').setAttribute('aria-current', on);
   on ? drawLane() : drawOther();
 }
-const soonText = {grammar: 'The Grammar section is being prepared.', quran: 'The Al Quran section is being prepared.'};
+// Al Quran: text and Bangla word-by-word from the quran.com API, recitation by Mishari Alafasy
+const Q = 'https://api.quran.com/api/v4';
+const reciter = 'https://verses.quran.com/Alafasy/mp3/';
+let surahs, surah = 1, nextPage = null, qRequest = 0, playAll = false, playing;
+const qAudio = new Audio(), pad = n => String(n).padStart(3, '0');
+const bnNum = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+function stopQuran() {
+  playAll = false; qAudio.pause();
+  if (playing) playing.classList.remove('playing');
+}
+function playAyah(card) {
+  if (playing) playing.classList.remove('playing');
+  playing = card; card.classList.add('playing');
+  const [s, a] = card.dataset.key.split(':');
+  qAudio.src = reciter + pad(s) + pad(a) + '.mp3';
+  qAudio.play().catch(() => { $('qstatus').textContent = 'Could not play the recitation.'; });
+  card.scrollIntoView({behavior: 'smooth', block: 'center'});
+}
+qAudio.onended = () => {
+  if (playAll && playing && playing.nextElementSibling) playAyah(playing.nextElementSibling);
+  else stopQuran();
+};
+async function loadAyahs(page) {
+  const id = ++qRequest;
+  $('qstatus').textContent = 'Loading...'; $('qmore').hidden = true;
+  try {
+    const r = await fetch(`${Q}/verses/by_chapter/${surah}?language=bn&words=true&word_fields=text_uthmani&per_page=50&page=${page}`);
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    if (id !== qRequest) return;
+    for (const v of j.verses) {
+      const card = add($('ayahs'), 'article', '', 'ayah');
+      card.dataset.key = v.verse_key;
+      const play = add(card, 'button', '▶ ' + v.verse_key);
+      play.onclick = () => { playAll = false; playAyah(card); };
+      const line = add(card, 'div', '', 'words');
+      line.dir = 'rtl';
+      for (const w of v.words) {
+        const box = add(line, 'div', '', 'word');
+        const end = w.char_type_name === 'end';
+        add(box, 'span', end ? '﴿' + (w.text_uthmani || w.text) + '﴾' : w.text_uthmani || w.text, 'ar');
+        add(box, 'span', end ? '(' + bnNum(v.verse_number) + ')' : (w.translation && w.translation.text) || '', 'wbn').dir = 'ltr';
+      }
+    }
+    nextPage = j.pagination.next_page;
+    $('qmore').hidden = !nextPage;
+    $('qstatus').textContent = '';
+  } catch (e) {
+    if (id === qRequest) $('qstatus').textContent = 'Could not load from quran.com. Please try again.';
+  }
+}
+function openSurah(n) {
+  surah = n; stopQuran(); $('ayahs').textContent = '';
+  loadAyahs(1);
+}
+async function openQuran() {
+  if (surahs) return;
+  surahs = true;
+  try {
+    const j = await (await fetch(Q + '/chapters?language=en')).json();
+    for (const c of j.chapters) add($('surah'), 'option', `${c.id}. ${c.name_simple} · ${c.name_arabic}`).value = c.id;
+    openSurah(1);
+  } catch (e) {
+    surahs = undefined;
+    $('qstatus').textContent = 'Could not load from quran.com. Open the section again to retry.';
+  }
+}
+$('surah').onchange = () => openSurah(+$('surah').value);
+$('qmore').onclick = () => loadAyahs(nextPage);
+$('qplay').onclick = () => { const first = $('ayahs').firstElementChild; if (first) { playAll = true; playAyah(first); } };
+$('qstop').onclick = stopQuran;
+const soonText = {grammar: 'The Grammar section is being prepared.'};
 function openSection(s) {
   $('dict').hidden = s !== 'dict';
-  $('soon').hidden = s === 'dict';
+  $('soon').hidden = s !== 'grammar';
+  $('quran').hidden = s !== 'quran';
+  if (s === 'quran') openQuran(); else stopQuran();
   $('soon').textContent = soonText[s] || '';
   for (const b of document.querySelectorAll('#sections button')) b.setAttribute('aria-current', b.dataset.s === s);
 }
