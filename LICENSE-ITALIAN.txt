@@ -1,0 +1,5 @@
+Italian data (data/italian.tsv): FreeDict Italian-English (from WikDict / Wiktionary).
+https://freedict.org/  https://www.wikdict.com/
+Modified: converted to TSV; Bangla added to a few words.
+
+Copyright (C) 2002-2026 Wiktionary contributors Copyright (C) 2014-2026 Karl Bartel (WikDict) Licensed under the Creative Commons Attribution-ShareAlike 4.0 International license

@@ -93,12 +93,13 @@ body.quran-open #sections{position:sticky;top:0;z-index:20;margin-bottom:0;borde
 .fsize select{font:inherit;color:var(--ink);background:var(--head);border:1px solid #3a4a60;border-radius:16px;padding:1px 8px}
 #quran .word .ar{font-size:var(--q-ar,42px)}
 #quran .wbn,#quran .trans{font-size:var(--q-bn,15px)}
+#offline{margin:0 0 10px;padding:6px 14px;border-radius:16px;border:1px solid #3a4a60;background:var(--head);color:var(--ink)}
 </style>
 </head>
 <body>
 <nav class="banner"><span class="brand">MK Dictionary</span><button data-lang="arabic">Arabic</button><button data-lang="chinese">Chinese</button><button data-lang="italian">Italian</button><button data-lang="german">German</button><button data-lang="japanese">Japanese</button></nav>
 <main>
-<section id="other"><h2 id="title"></h2><nav id="sections"><button data-s="dict">Dictionary</button><button data-s="grammar">Grammar</button><button data-s="quran">Al Quran</button></nav><p id="soon" hidden></p><div id="quran" hidden><div class="qhead"><div class="qbar"><select id="surah" aria-label="Surah"></select><button id="qplay">▶ Play surah</button><button id="qstop">■ Stop</button><button id="qsave">⬇ Save surah + audio</button><button id="qsaveall">⬇ Save all text</button><span class="qmove">Move to <input id="qayah" type="number" min="1" step="1" inputmode="numeric" aria-label="Ayah number"><button id="qgo">Go</button></span></div><p><span style="color:#6ea0ff">● Madd</span> &nbsp; <span style="color:#ff5a5a">● Qalqalah</span> &nbsp; <span style="color:#ff9d2e">● Ghunnah</span> &nbsp; <span style="color:#d9c23c">● Ikhfa</span> &nbsp; <span style="color:#35d0d0">● Iqlab</span> &nbsp; <span style="color:#3fc45a">● Idgham</span> &nbsp; <span style="color:#8b95a5">● Silent</span> &nbsp; <span class="fsize">Font Size: <label>Arabic <select id="size-ar"><option value="28">28</option><option value="34">34</option><option value="42" selected>42</option><option value="50">50</option><option value="60">60</option><option value="72">72</option></select></label> <label>Bangla <select id="size-bn"><option value="13">13</option><option value="15" selected>15</option><option value="17">17</option><option value="20">20</option><option value="24">24</option><option value="28">28</option></select></label></span></p></div><p id="qstatus"></p><div id="ayahs"></div><button id="qmore" hidden>Load more</button><p>Qur’an text and Bangla word-by-word meanings: <a href="https://quran.com/">Quran.com</a> (Quran Foundation). Bangla translation: as named under each ayah. Recitation: Mishari Rashid Alafasy. With sincere gratitude.</p></div><div id="dict"><p id="modes"><button id="m-words">Words (FreeDict)</button> <button id="m-root">Root (Lane)</button></p><input id="oq" autocomplete="off" dir="auto"><div id="letters" dir="ltr"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>Show more</button></div></section>
+<section id="other"><h2 id="title"></h2><nav id="sections"><button data-s="dict">Dictionary</button><button data-s="grammar">Grammar</button><button data-s="quran">Al Quran</button></nav><p id="soon" hidden></p><div id="quran" hidden><div class="qhead"><div class="qbar"><select id="surah" aria-label="Surah"></select><button id="qplay">▶ Play surah</button><button id="qstop">■ Stop</button><button id="qsave">⬇ Save surah + audio</button><button id="qsaveall">⬇ Save all text</button><span class="qmove">Move to <input id="qayah" type="number" min="1" step="1" inputmode="numeric" aria-label="Ayah number"><button id="qgo">Go</button></span></div><p><span style="color:#6ea0ff">● Madd</span> &nbsp; <span style="color:#ff5a5a">● Qalqalah</span> &nbsp; <span style="color:#ff9d2e">● Ghunnah</span> &nbsp; <span style="color:#d9c23c">● Ikhfa</span> &nbsp; <span style="color:#35d0d0">● Iqlab</span> &nbsp; <span style="color:#3fc45a">● Idgham</span> &nbsp; <span style="color:#8b95a5">● Silent</span> &nbsp; <span class="fsize">Font Size: <label>Arabic <select id="size-ar"><option value="28">28</option><option value="34">34</option><option value="42" selected>42</option><option value="50">50</option><option value="60">60</option><option value="72">72</option></select></label> <label>Bangla <select id="size-bn"><option value="13">13</option><option value="15" selected>15</option><option value="17">17</option><option value="20">20</option><option value="24">24</option><option value="28">28</option></select></label></span></p></div><p id="qstatus"></p><div id="ayahs"></div><button id="qmore" hidden>Load more</button><p>Qur’an text and Bangla word-by-word meanings: <a href="https://quran.com/">Quran.com</a> (Quran Foundation). Bangla translation: as named under each ayah. Recitation: Mishari Rashid Alafasy. With sincere gratitude.</p></div><div id="dict"><button id="offline" hidden>⬇ Save for offline</button><p id="modes"><button id="m-words">Words (FreeDict)</button> <button id="m-root">Root (Lane)</button></p><input id="oq" autocomplete="off" dir="auto"><div id="letters" dir="ltr"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>Show more</button></div></section>
 <section id="zh" hidden>
 <p class="sub">中文 · English · বাংলা</p>
 <input id="q" placeholder="中文 / pinyin / English / বাংলা" autocomplete="off">
@@ -106,7 +107,7 @@ body.quran-open #sections{position:sticky;top:0;z-index:20;margin-bottom:0;borde
 <p id="status">অভিধান লোড হচ্ছে...</p>
 <div id="out"></div>
 </section>
-<footer>Data: <a href="https://cc-cedict.org/wiki/">CC-CEDICT</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Modified: JSON format, Bangla meanings added.<br>Arabic: <a href="https://freedict.org/">FreeDict</a> / Arabeyes.org, <a href="LICENSE-ARABIC.txt">GPL 2.0+</a>.<br>Root: <a href="https://github.com/alpheios-project/lan">Lane's Arabic-English Lexicon</a>, <a href="LICENSE-LANE.txt">CC BY-SA 3.0 US</a>. With gratitude to Edward William Lane (1801–1876), the Perseus Digital Library and the Alpheios Project.<br>Bangla meanings and vowel marks (Mishkal) on FreeDict words are automatic and may contain errors. Automatic Bangla needs Chrome or Edge on a computer.</footer>
+<footer>Data: <a href="https://cc-cedict.org/wiki/">CC-CEDICT</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Modified: JSON format, Bangla meanings added.<br>Arabic: <a href="https://freedict.org/">FreeDict</a> / Arabeyes.org, <a href="LICENSE-ARABIC.txt">GPL 2.0+</a>.<br>Italian: <a href="https://freedict.org/">FreeDict</a> and <a href="https://www.wikdict.com/">WikDict</a> (Wiktionary), <a href="LICENSE-ITALIAN.txt">licence</a>.<br>Root: <a href="https://github.com/alpheios-project/lan">Lane's Arabic-English Lexicon</a>, <a href="LICENSE-LANE.txt">CC BY-SA 3.0 US</a>. With gratitude to Edward William Lane (1801–1876), the Perseus Digital Library and the Alpheios Project.<br>Bangla meanings and vowel marks (Mishkal) on FreeDict words are automatic and may contain errors. Automatic Bangla needs Chrome or Edge on a computer.</footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -317,7 +318,7 @@ let translator, making = false, filling = false;
 const missing = new Set(), pair = {sourceLanguage: 'en', targetLanguage: 'bn'};
 const stored = () => { try { return JSON.parse(localStorage.getItem('glossBn')) || {}; } catch (e) { return {}; } };
 function redraw() {
-  if (lang !== 'arabic') return;
+  if (lang === 'chinese') return;
   if (!laneMode) drawOther();
   else if (lastRoot) showRoot(...lastRoot);
 }
@@ -376,7 +377,7 @@ async function show() {
   $('ostatus').textContent = 'Loading...';
   const text = await fetch('data/' + current + '.tsv', {cache: 'no-cache'})
     .then(r => r.ok ? r.text() : '').catch(() => '');
-  if (current === 'arabic' && !glossLoaded) {
+  if (!glossLoaded) {
     glossBn = await fetch('data/bangla_gloss.json', {cache: 'no-cache'})
       .then(r => r.ok ? r.json() : {}).catch(() => ({}));
     Object.assign(glossBn, stored());
@@ -388,6 +389,8 @@ async function show() {
   freeDict = null;
   rows = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.split('\t')).filter(c => c.length === 4);
   if (current === 'arabic') sortArabic();
+  else rows.sort((a, b) => a[0].localeCompare(b[0], current === 'italian' ? 'it' : undefined));
+  $('offline').hidden = current !== 'italian';
   if (!laneMode) $('ostatus').textContent = rows.length ? '' : 'This dictionary is being prepared.';
   drawOther();
 }
@@ -541,6 +544,14 @@ $('surah').onchange = () => openSurah(+$('surah').value);
 $('qmore').onclick = () => loadAyahs(nextPage);
 $('qplay').onclick = () => { const first = $('ayahs').firstElementChild; if (first) { playAll = true; playAyah(first); } };
 $('qstop').onclick = stopQuran;
+$('offline').onclick = async () => {
+  try {
+    const c = await caches.open('mk-site');
+    await c.addAll(['./', 'index.html', 'data/italian.tsv']);
+    await c.add('data/bangla_gloss.json').catch(() => {});
+    $('ostatus').textContent = 'Saved. The Italian dictionary now opens without internet.';
+  } catch (e) { $('ostatus').textContent = 'Could not save. Check the internet and try again.'; }
+};
 $('qgo').onclick = goToAyah;
 // chosen text sizes are remembered in this browser
 for (const part of ['ar', 'bn']) {
