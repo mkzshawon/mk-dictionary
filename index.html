@@ -83,12 +83,18 @@ body.quran-open #sections{position:sticky;top:0;z-index:20;margin-bottom:0;borde
 .qhead p{margin:8px 0}
 #quran article.ayah{scroll-margin-top:200px}
 @media(max-width:600px){.qbar button,.qbar select{padding:5px 8px}.qhead p{font-size:12px}}
+.qmove{display:inline-flex;align-items:center;gap:8px;padding:2px 4px 2px 12px;border:1px solid #3a4a60;border-radius:8px;background:var(--head)}
+.qbar .qmove input{width:5.5em;margin:0;padding:5px 8px;border-radius:6px;font-size:var(--size)}
+.qbar .qmove button{padding:5px 14px;background:var(--link);color:#05070a;font-weight:700}
+@keyframes arrive{0%{transform:scale(.96);opacity:.2;background:#5a4a10}40%{transform:scale(1.015);opacity:1}100%{transform:scale(1)}}
+#quran article.arrive{animation:arrive 1.6s ease-out;outline:2px solid #ffd76a}
+@media(prefers-reduced-motion:reduce){#quran article.arrive{animation:none}}
 </style>
 </head>
 <body>
 <nav class="banner"><span class="brand">MK Dictionary</span><button data-lang="arabic">Arabic</button><button data-lang="chinese">Chinese</button><button data-lang="italian">Italian</button><button data-lang="german">German</button><button data-lang="japanese">Japanese</button></nav>
 <main>
-<section id="other"><h2 id="title"></h2><nav id="sections"><button data-s="dict">Dictionary</button><button data-s="grammar">Grammar</button><button data-s="quran">Al Quran</button></nav><p id="soon" hidden></p><div id="quran" hidden><div class="qhead"><div class="qbar"><select id="surah" aria-label="Surah"></select><button id="qplay">▶ Play surah</button><button id="qstop">■ Stop</button><button id="qsave">⬇ Save surah + audio</button><button id="qsaveall">⬇ Save all text</button></div><p><span style="color:#6ea0ff">● Madd</span> &nbsp; <span style="color:#ff5a5a">● Qalqalah</span> &nbsp; <span style="color:#ff9d2e">● Ghunnah</span> &nbsp; <span style="color:#d9c23c">● Ikhfa</span> &nbsp; <span style="color:#35d0d0">● Iqlab</span> &nbsp; <span style="color:#3fc45a">● Idgham</span> &nbsp; <span style="color:#8b95a5">● Silent</span></p></div><p id="qstatus"></p><div id="ayahs"></div><button id="qmore" hidden>Load more</button><p>Qur’an text and Bangla word-by-word meanings: <a href="https://quran.com/">Quran.com</a> (Quran Foundation). Bangla translation: as named under each ayah. Recitation: Mishari Rashid Alafasy. With sincere gratitude.</p></div><div id="dict"><p id="modes"><button id="m-words">Words (FreeDict)</button> <button id="m-root">Root (Lane)</button></p><input id="oq" autocomplete="off" dir="auto"><div id="letters" dir="ltr"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>Show more</button></div></section>
+<section id="other"><h2 id="title"></h2><nav id="sections"><button data-s="dict">Dictionary</button><button data-s="grammar">Grammar</button><button data-s="quran">Al Quran</button></nav><p id="soon" hidden></p><div id="quran" hidden><div class="qhead"><div class="qbar"><select id="surah" aria-label="Surah"></select><button id="qplay">▶ Play surah</button><button id="qstop">■ Stop</button><button id="qsave">⬇ Save surah + audio</button><button id="qsaveall">⬇ Save all text</button><span class="qmove">Move to <input id="qayah" type="number" min="1" step="1" inputmode="numeric" aria-label="Ayah number"><button id="qgo">Go</button></span></div><p><span style="color:#6ea0ff">● Madd</span> &nbsp; <span style="color:#ff5a5a">● Qalqalah</span> &nbsp; <span style="color:#ff9d2e">● Ghunnah</span> &nbsp; <span style="color:#d9c23c">● Ikhfa</span> &nbsp; <span style="color:#35d0d0">● Iqlab</span> &nbsp; <span style="color:#3fc45a">● Idgham</span> &nbsp; <span style="color:#8b95a5">● Silent</span></p></div><p id="qstatus"></p><div id="ayahs"></div><button id="qmore" hidden>Load more</button><p>Qur’an text and Bangla word-by-word meanings: <a href="https://quran.com/">Quran.com</a> (Quran Foundation). Bangla translation: as named under each ayah. Recitation: Mishari Rashid Alafasy. With sincere gratitude.</p></div><div id="dict"><p id="modes"><button id="m-words">Words (FreeDict)</button> <button id="m-root">Root (Lane)</button></p><input id="oq" autocomplete="off" dir="auto"><div id="letters" dir="ltr"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>Show more</button></div></section>
 <section id="zh" hidden>
 <p class="sub">中文 · English · বাংলা</p>
 <input id="q" placeholder="中文 / pinyin / English / বাংলা" autocomplete="off">
@@ -475,8 +481,40 @@ qAudio.onended = () => {
   if (playAll && playing && playing.nextElementSibling) playAyah(playing.nextElementSibling);
   else stopQuran();
 };
+const ayahCount = () => +($('surah').selectedOptions[0] || {dataset: {}}).dataset.count || 0;
+let moving = false;
+async function goToAyah() {
+  const n = Number($('qayah').value), count = ayahCount(), s = surah;
+  if (moving) return;
+  if (!Number.isInteger(n) || n < 1 || (count && n > count)) {
+    $('qstatus').textContent = `Enter an ayah number from 1 to ${count}.`;
+    return;
+  }
+  moving = true; $('qgo').disabled = true;
+  const find = () => $('ayahs').querySelector(`[data-key="${s}:${n}"]`);
+  // long surahs come 50 ayahs at a time: load until the wanted one is there
+  while (!find() && nextPage && s === surah) {
+    const before = $('ayahs').children.length;
+    await loadAyahs(nextPage);
+    if ($('ayahs').children.length === before) break;
+  }
+  moving = false; $('qgo').disabled = false;
+  const card = s === surah && find();
+  if (!card) return;
+  $('qstatus').textContent = '';
+  card.style.scrollMarginTop = $('sections').offsetHeight + document.querySelector('.qhead').offsetHeight + 8 + 'px';
+  card.scrollIntoView({behavior: 'smooth', block: 'start'});
+  card.classList.remove('arrive');
+  void card.offsetWidth;   // restart the animation
+  card.classList.add('arrive');
+  setTimeout(() => card.classList.remove('arrive'), 3000);
+}
 function openSurah(n) {
-  surah = n; stopQuran(); $('ayahs').textContent = '';
+  surah = n; stopQuran(); $('ayahs').textContent = ''; nextPage = null;
+  const count = ayahCount();
+  $('qayah').value = '';
+  $('qayah').max = count || '';
+  $('qayah').placeholder = count ? '1–' + count : '';
   loadAyahs(1);
 }
 async function openQuran() {
@@ -484,7 +522,11 @@ async function openQuran() {
   surahs = true;
   try {
     const j = await (await fetch(Q + '/chapters?language=en')).json();
-    for (const c of j.chapters) add($('surah'), 'option', `${c.id}. ${c.name_simple} · ${c.name_arabic}`).value = c.id;
+    for (const c of j.chapters) {
+      const o = add($('surah'), 'option', `${c.id}. ${c.name_simple} · ${c.name_arabic}`);
+      o.value = c.id;
+      o.dataset.count = c.verses_count;
+    }
     openSurah(1);
   } catch (e) {
     surahs = undefined;
@@ -495,6 +537,8 @@ $('surah').onchange = () => openSurah(+$('surah').value);
 $('qmore').onclick = () => loadAyahs(nextPage);
 $('qplay').onclick = () => { const first = $('ayahs').firstElementChild; if (first) { playAll = true; playAyah(first); } };
 $('qstop').onclick = stopQuran;
+$('qgo').onclick = goToAyah;
+$('qayah').onkeydown = e => { if (e.key === 'Enter') goToAyah(); };
 // the second sticky row sits right under the first, whatever its height
 if ('ResizeObserver' in window) new ResizeObserver(() => {
   if ($('sections').offsetHeight) document.body.style.setProperty('--sec-h', $('sections').offsetHeight + 'px');
