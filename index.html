@@ -29,7 +29,7 @@ footer{font-size:.8rem;margin-top:30px}a{color:var(--link)}
 #letters button.wide{max-width:110px;flex:2;font-size:.95rem}
 #modes button[aria-current="true"]{background:var(--link);color:#05070a;font-weight:700}
 /* one font and one size everywhere; headings and banner are larger */
-:root{--font:"Noto Sans Bengali","Noto Naskh Arabic","Noto Sans SC",system-ui,sans-serif;--size:15px}
+:root{--font:"Noto Sans Bengali","Scheherazade New","Noto Sans SC",system-ui,sans-serif;--size:15px}
 body,input,button,summary,p,div,span,footer,a{font-family:var(--font)}
 body,input,button,summary,p,footer,.py,.bn,.trad,.legend button,#letters button{font-size:var(--size)}
 .hz,.ar{font-family:var(--font);font-size:1.6rem;line-height:1.7}
@@ -40,7 +40,17 @@ h2{font-size:1.35rem;font-weight:700;color:#ffd76a}
 .bn{font-weight:600}
 #oout .ar{text-align:left}
 </style>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;700&family=Scheherazade+New:wght@400;700&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Arabic in a classic Naskh face with room for the vowel marks */
+.ar,h2[dir="rtl"]{font-family:"Scheherazade New",var(--font)}
+#oout .ar{font-size:2.3rem;line-height:1.9}
+#oout h2[dir="rtl"]{font-size:2.6rem;line-height:1.8;margin:8px 0}
+#oout button.ar{font-size:1.7rem;line-height:1.6;padding:2px 14px}
+#letters .kr button:not(.wide){font-family:"Scheherazade New",var(--font);font-size:1.7rem;line-height:1.4;padding:2px 0}
+#oq{font-family:var(--font);font-size:1.4rem}
+#oout details p,#oout summary{font-size:1.15rem;line-height:2}
+</style>
 </head>
 <body>
 <nav class="banner"><span class="brand">MK Dictionary</span><button data-lang="arabic">Arabic</button><button data-lang="chinese">Chinese</button><button data-lang="italian">Italian</button><button data-lang="german">German</button><button data-lang="japanese">Japanese</button></nav>
