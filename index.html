@@ -50,12 +50,16 @@ h2{font-size:1.35rem;font-weight:700;color:#ffd76a}
 #letters .kr button:not(.wide){font-family:"Scheherazade New",var(--font);font-size:1.7rem;line-height:1.4;padding:2px 0}
 #oq{font-family:var(--font);font-size:1.4rem}
 #oout details p,#oout summary{font-size:1.15rem;line-height:2}
+main{margin:0;max-width:1400px}
+#sections{display:flex;flex-wrap:wrap;gap:8px;padding:10px;margin-bottom:12px;border-radius:10px;background:linear-gradient(90deg,#1b2a4a,#3a1c4a)}
+#sections button{margin:0;font-size:1.05rem;font-weight:700}
+#sections button[aria-current="true"]{background:var(--link);color:#05070a}
 </style>
 </head>
 <body>
 <nav class="banner"><span class="brand">MK Dictionary</span><button data-lang="arabic">Arabic</button><button data-lang="chinese">Chinese</button><button data-lang="italian">Italian</button><button data-lang="german">German</button><button data-lang="japanese">Japanese</button></nav>
 <main>
-<section id="other"><h2 id="title"></h2><p id="modes"><button id="m-words">Words (FreeDict)</button> <button id="m-root">Root (Lane)</button></p><input id="oq" autocomplete="off" dir="auto"><div id="letters" dir="ltr"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>Show more</button></section>
+<section id="other"><h2 id="title"></h2><nav id="sections"><button data-s="dict">Dictionary</button><button data-s="grammar">Grammar</button><button data-s="quran">Al Quran</button></nav><p id="soon" hidden></p><div id="dict"><p id="modes"><button id="m-words">Words (FreeDict)</button> <button id="m-root">Root (Lane)</button></p><input id="oq" autocomplete="off" dir="auto"><div id="letters" dir="ltr"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>Show more</button></div></section>
 <section id="zh" hidden>
 <p class="sub">中文 · English · বাংলা</p>
 <input id="q" placeholder="中文 / pinyin / English / বাংলা" autocomplete="off">
@@ -63,7 +67,7 @@ h2{font-size:1.35rem;font-weight:700;color:#ffd76a}
 <p id="status">অভিধান লোড হচ্ছে...</p>
 <div id="out"></div>
 </section>
-<footer>Data: <a href="https://cc-cedict.org/wiki/">CC-CEDICT</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Modified: JSON format, Bangla meanings added.<br>Arabic: <a href="https://freedict.org/">FreeDict</a> / Arabeyes.org, <a href="LICENSE-ARABIC.txt">GPL 2.0+</a>.<br>Root: <a href="https://github.com/alpheios-project/lan">Lane's Arabic-English Lexicon</a>, <a href="LICENSE-LANE.txt">CC BY-SA 3.0 US</a>. With gratitude to Edward William Lane (1801–1876), the Perseus Digital Library and the Alpheios Project.<br>Bangla meanings of FreeDict words are machine translated.</footer>
+<footer>Data: <a href="https://cc-cedict.org/wiki/">CC-CEDICT</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Modified: JSON format, Bangla meanings added.<br>Arabic: <a href="https://freedict.org/">FreeDict</a> / Arabeyes.org, <a href="LICENSE-ARABIC.txt">GPL 2.0+</a>.<br>Root: <a href="https://github.com/alpheios-project/lan">Lane's Arabic-English Lexicon</a>, <a href="LICENSE-LANE.txt">CC BY-SA 3.0 US</a>. With gratitude to Edward William Lane (1801–1876), the Perseus Digital Library and the Alpheios Project.<br>Bangla meanings and vowel marks (Mishkal) on FreeDict words are automatic and may contain errors. Automatic Bangla needs Chrome or Edge on a computer.</footer>
 </main>
 <script>
 const $ = id => document.getElementById(id);
@@ -259,7 +263,7 @@ function drawOther() {
   $('more').hidden = hits.length <= limit;
   for (const [word, pron, bn, en] of hits.slice(0, limit)) {
     const card = add($('oout'), 'article', ''), left = add(card, 'div', ''), right = add(card, 'div', '');
-    const w = add(left, 'div', word, 'ar'); w.dir = 'auto'; w.lang = other[lang];
+    const w = add(left, 'div', lang === 'arabic' ? harakat[word] || word : word, 'ar'); w.dir = 'auto'; w.lang = other[lang];
     add(left, 'div', pron, 'py');
     const list = split(en), bangla = banglaFor(list, bn);
     meanings(right, list, bangla);
@@ -268,11 +272,49 @@ function drawOther() {
     add(right, 'button', '🔊 English').onclick = () => say(en, 'en-US');
   }
 }
-let glossBn = {}, glossLoaded = false, freeDict;
+let glossBn = {}, glossLoaded = false, freeDict, harakat = {}, lastRoot;
+// meanings not in bangla_gloss.json are translated by the browser itself (Chrome / Edge on a computer)
+let translator, making = false, filling = false;
+const missing = new Set(), pair = {sourceLanguage: 'en', targetLanguage: 'bn'};
+const stored = () => { try { return JSON.parse(localStorage.getItem('glossBn')) || {}; } catch (e) { return {}; } };
+function redraw() {
+  if (lang !== 'arabic') return;
+  if (!laneMode) drawOther();
+  else if (lastRoot) showRoot(...lastRoot);
+}
+async function fillBangla() {
+  if (!translator || filling || !missing.size) return;
+  filling = true;
+  const list = [...missing].slice(0, 200), saved = stored();
+  missing.clear();
+  for (const g of list) {
+    try { glossBn[g] = saved[g] = await translator.translate(g); } catch (e) { glossBn[g] = ''; }
+  }
+  try { localStorage.setItem('glossBn', JSON.stringify(saved)); } catch (e) {}
+  filling = false;
+  redraw();
+}
+async function makeTranslator() {
+  if (translator || making || !('Translator' in self)) return;
+  making = true;
+  try {
+    if (await Translator.availability(pair) !== 'unavailable') { translator = await Translator.create(pair); fillBangla(); }
+  } catch (e) {}   // the first model download needs a click or key press
+  making = false;
+}
+addEventListener('click', makeTranslator);
+addEventListener('keydown', makeTranslator);
+makeTranslator();
 const split = s => s.split(';').map(x => x.trim()).filter(Boolean);
 const banglaFor = (list, own) => {
   if (own) return split(own);
-  return list.map(g => Object.hasOwn(glossBn, g.toLowerCase()) ? glossBn[g.toLowerCase()].normalize() : '');
+  return list.map(g => {
+    const key = g.toLowerCase();
+    if (Object.hasOwn(glossBn, key)) return glossBn[key].normalize();
+    missing.add(key);
+    if (translator) queueMicrotask(fillBangla);
+    return '';
+  });
 };
 async function show() {
   const wanted = location.hash.slice(1);
@@ -282,6 +324,8 @@ async function show() {
   $('other').hidden = lang === 'chinese';
   if (lang === 'chinese') return loadChinese();
   $('modes').hidden = lang !== 'arabic';
+  $('sections').hidden = lang !== 'arabic';
+  openSection('dict');
   if (lang !== 'arabic') laneMode = false;
   $('m-words').setAttribute('aria-current', !laneMode);
   $('m-root').setAttribute('aria-current', laneMode);
@@ -295,6 +339,9 @@ async function show() {
     .then(r => r.ok ? r.text() : '').catch(() => '');
   if (current === 'arabic' && !glossLoaded) {
     glossBn = await fetch('data/bangla_gloss.json', {cache: 'no-cache'})
+      .then(r => r.ok ? r.json() : {}).catch(() => ({}));
+    Object.assign(glossBn, stored());
+    harakat = await fetch('data/arabic_harakat.json', {cache: 'no-cache'})
       .then(r => r.ok ? r.json() : {}).catch(() => ({}));
     glossLoaded = true;
   }
@@ -330,6 +377,7 @@ function sayArabic(text) {
   speechSynthesis.speak(u);
 }
 function showRoot(root, entries) {
+  lastRoot = [root, entries];
   $('oout').textContent = '';
   $('more').hidden = true;
   add($('oout'), 'h2', root).dir = 'rtl';
@@ -376,6 +424,15 @@ function setLane(on) {
   $('m-root').setAttribute('aria-current', on);
   on ? drawLane() : drawOther();
 }
+const soonText = {grammar: 'The Grammar section is being prepared.', quran: 'The Al Quran section is being prepared.'};
+function openSection(s) {
+  $('dict').hidden = s !== 'dict';
+  $('soon').hidden = s === 'dict';
+  $('soon').textContent = soonText[s] || '';
+  for (const b of document.querySelectorAll('#sections button')) b.setAttribute('aria-current', b.dataset.s === s);
+}
+for (const b of document.querySelectorAll('#sections button')) b.onclick = () => openSection(b.dataset.s);
+openSection('dict');
 $('m-words').onclick = () => setLane(false);
 $('m-root').onclick = () => setLane(true);
 show();
