@@ -89,12 +89,16 @@ body.quran-open #sections{position:sticky;top:0;z-index:20;margin-bottom:0;borde
 @keyframes arrive{0%{transform:scale(.96);opacity:.2;background:#5a4a10}40%{transform:scale(1.015);opacity:1}100%{transform:scale(1)}}
 #quran article.arrive{animation:arrive 1.6s ease-out;outline:2px solid #ffd76a}
 @media(prefers-reduced-motion:reduce){#quran article.arrive{animation:none}}
+.fsize{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;font:inherit;font-size:var(--size);font-weight:400}
+.fsize select{font:inherit;color:var(--ink);background:var(--head);border:1px solid #3a4a60;border-radius:16px;padding:1px 8px}
+#quran .word .ar{font-size:var(--q-ar,42px)}
+#quran .wbn,#quran .trans{font-size:var(--q-bn,15px)}
 </style>
 </head>
 <body>
 <nav class="banner"><span class="brand">MK Dictionary</span><button data-lang="arabic">Arabic</button><button data-lang="chinese">Chinese</button><button data-lang="italian">Italian</button><button data-lang="german">German</button><button data-lang="japanese">Japanese</button></nav>
 <main>
-<section id="other"><h2 id="title"></h2><nav id="sections"><button data-s="dict">Dictionary</button><button data-s="grammar">Grammar</button><button data-s="quran">Al Quran</button></nav><p id="soon" hidden></p><div id="quran" hidden><div class="qhead"><div class="qbar"><select id="surah" aria-label="Surah"></select><button id="qplay">▶ Play surah</button><button id="qstop">■ Stop</button><button id="qsave">⬇ Save surah + audio</button><button id="qsaveall">⬇ Save all text</button><span class="qmove">Move to <input id="qayah" type="number" min="1" step="1" inputmode="numeric" aria-label="Ayah number"><button id="qgo">Go</button></span></div><p><span style="color:#6ea0ff">● Madd</span> &nbsp; <span style="color:#ff5a5a">● Qalqalah</span> &nbsp; <span style="color:#ff9d2e">● Ghunnah</span> &nbsp; <span style="color:#d9c23c">● Ikhfa</span> &nbsp; <span style="color:#35d0d0">● Iqlab</span> &nbsp; <span style="color:#3fc45a">● Idgham</span> &nbsp; <span style="color:#8b95a5">● Silent</span></p></div><p id="qstatus"></p><div id="ayahs"></div><button id="qmore" hidden>Load more</button><p>Qur’an text and Bangla word-by-word meanings: <a href="https://quran.com/">Quran.com</a> (Quran Foundation). Bangla translation: as named under each ayah. Recitation: Mishari Rashid Alafasy. With sincere gratitude.</p></div><div id="dict"><p id="modes"><button id="m-words">Words (FreeDict)</button> <button id="m-root">Root (Lane)</button></p><input id="oq" autocomplete="off" dir="auto"><div id="letters" dir="ltr"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>Show more</button></div></section>
+<section id="other"><h2 id="title"></h2><nav id="sections"><button data-s="dict">Dictionary</button><button data-s="grammar">Grammar</button><button data-s="quran">Al Quran</button></nav><p id="soon" hidden></p><div id="quran" hidden><div class="qhead"><div class="qbar"><select id="surah" aria-label="Surah"></select><button id="qplay">▶ Play surah</button><button id="qstop">■ Stop</button><button id="qsave">⬇ Save surah + audio</button><button id="qsaveall">⬇ Save all text</button><span class="qmove">Move to <input id="qayah" type="number" min="1" step="1" inputmode="numeric" aria-label="Ayah number"><button id="qgo">Go</button></span></div><p><span style="color:#6ea0ff">● Madd</span> &nbsp; <span style="color:#ff5a5a">● Qalqalah</span> &nbsp; <span style="color:#ff9d2e">● Ghunnah</span> &nbsp; <span style="color:#d9c23c">● Ikhfa</span> &nbsp; <span style="color:#35d0d0">● Iqlab</span> &nbsp; <span style="color:#3fc45a">● Idgham</span> &nbsp; <span style="color:#8b95a5">● Silent</span> &nbsp; <span class="fsize">Font Size: <label>Arabic <select id="size-ar"><option value="28">28</option><option value="34">34</option><option value="42" selected>42</option><option value="50">50</option><option value="60">60</option><option value="72">72</option></select></label> <label>Bangla <select id="size-bn"><option value="13">13</option><option value="15" selected>15</option><option value="17">17</option><option value="20">20</option><option value="24">24</option><option value="28">28</option></select></label></span></p></div><p id="qstatus"></p><div id="ayahs"></div><button id="qmore" hidden>Load more</button><p>Qur’an text and Bangla word-by-word meanings: <a href="https://quran.com/">Quran.com</a> (Quran Foundation). Bangla translation: as named under each ayah. Recitation: Mishari Rashid Alafasy. With sincere gratitude.</p></div><div id="dict"><p id="modes"><button id="m-words">Words (FreeDict)</button> <button id="m-root">Root (Lane)</button></p><input id="oq" autocomplete="off" dir="auto"><div id="letters" dir="ltr"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>Show more</button></div></section>
 <section id="zh" hidden>
 <p class="sub">中文 · English · বাংলা</p>
 <input id="q" placeholder="中文 / pinyin / English / বাংলা" autocomplete="off">
@@ -538,6 +542,17 @@ $('qmore').onclick = () => loadAyahs(nextPage);
 $('qplay').onclick = () => { const first = $('ayahs').firstElementChild; if (first) { playAll = true; playAyah(first); } };
 $('qstop').onclick = stopQuran;
 $('qgo').onclick = goToAyah;
+// chosen text sizes are remembered in this browser
+for (const part of ['ar', 'bn']) {
+  const list = $('size-' + part);
+  const apply = () => $('quran').style.setProperty('--q-' + part, list.value + 'px');
+  try {
+    const saved = localStorage.getItem('q-' + part);
+    if ([...list.options].some(o => o.value === saved)) list.value = saved;
+  } catch (e) {}
+  list.onchange = () => { apply(); try { localStorage.setItem('q-' + part, list.value); } catch (e) {} };
+  apply();
+}
 $('qayah').onkeydown = e => { if (e.key === 'Enter') goToAyah(); };
 // the second sticky row sits right under the first, whatever its height
 if ('ResizeObserver' in window) new ResizeObserver(() => {
