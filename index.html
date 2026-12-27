@@ -77,12 +77,18 @@ main{margin:0;max-width:none;padding:24px 50px}
 .word .iqlab{color:#35d0d0}
 .word .idgham_shafawi,.word .idgham_wo_ghunnah,.word .idgham_mutajanisayn,.word .idgham_mutaqaribayn{color:#3fc45a}
 .trans{text-align:left;margin:14px 0 0;line-height:1.8}.trans small{color:var(--soft)}
+/* Al Quran toolbar stays at the top while scrolling */
+body.quran-open #sections{position:sticky;top:0;z-index:20;margin-bottom:0;border-radius:10px 10px 0 0}
+.qhead{position:sticky;top:var(--sec-h,60px);z-index:19;background:var(--bg);padding-top:8px;border-bottom:1px solid #2a3440}
+.qhead p{margin:8px 0}
+#quran article.ayah{scroll-margin-top:200px}
+@media(max-width:600px){.qbar button,.qbar select{padding:5px 8px}.qhead p{font-size:12px}}
 </style>
 </head>
 <body>
 <nav class="banner"><span class="brand">MK Dictionary</span><button data-lang="arabic">Arabic</button><button data-lang="chinese">Chinese</button><button data-lang="italian">Italian</button><button data-lang="german">German</button><button data-lang="japanese">Japanese</button></nav>
 <main>
-<section id="other"><h2 id="title"></h2><nav id="sections"><button data-s="dict">Dictionary</button><button data-s="grammar">Grammar</button><button data-s="quran">Al Quran</button></nav><p id="soon" hidden></p><div id="quran" hidden><div class="qbar"><select id="surah" aria-label="Surah"></select><button id="qplay">▶ Play surah</button><button id="qstop">■ Stop</button><button id="qsave">⬇ Save surah + audio</button><button id="qsaveall">⬇ Save all text</button></div><p><span style="color:#6ea0ff">● Madd</span> &nbsp; <span style="color:#ff5a5a">● Qalqalah</span> &nbsp; <span style="color:#ff9d2e">● Ghunnah</span> &nbsp; <span style="color:#d9c23c">● Ikhfa</span> &nbsp; <span style="color:#35d0d0">● Iqlab</span> &nbsp; <span style="color:#3fc45a">● Idgham</span> &nbsp; <span style="color:#8b95a5">● Silent</span></p><p id="qstatus"></p><div id="ayahs"></div><button id="qmore" hidden>Load more</button><p>Qur’an text and Bangla word-by-word meanings: <a href="https://quran.com/">Quran.com</a> (Quran Foundation). Bangla translation: as named under each ayah. Recitation: Mishari Rashid Alafasy. With sincere gratitude.</p></div><div id="dict"><p id="modes"><button id="m-words">Words (FreeDict)</button> <button id="m-root">Root (Lane)</button></p><input id="oq" autocomplete="off" dir="auto"><div id="letters" dir="ltr"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>Show more</button></div></section>
+<section id="other"><h2 id="title"></h2><nav id="sections"><button data-s="dict">Dictionary</button><button data-s="grammar">Grammar</button><button data-s="quran">Al Quran</button></nav><p id="soon" hidden></p><div id="quran" hidden><div class="qhead"><div class="qbar"><select id="surah" aria-label="Surah"></select><button id="qplay">▶ Play surah</button><button id="qstop">■ Stop</button><button id="qsave">⬇ Save surah + audio</button><button id="qsaveall">⬇ Save all text</button></div><p><span style="color:#6ea0ff">● Madd</span> &nbsp; <span style="color:#ff5a5a">● Qalqalah</span> &nbsp; <span style="color:#ff9d2e">● Ghunnah</span> &nbsp; <span style="color:#d9c23c">● Ikhfa</span> &nbsp; <span style="color:#35d0d0">● Iqlab</span> &nbsp; <span style="color:#3fc45a">● Idgham</span> &nbsp; <span style="color:#8b95a5">● Silent</span></p></div><p id="qstatus"></p><div id="ayahs"></div><button id="qmore" hidden>Load more</button><p>Qur’an text and Bangla word-by-word meanings: <a href="https://quran.com/">Quran.com</a> (Quran Foundation). Bangla translation: as named under each ayah. Recitation: Mishari Rashid Alafasy. With sincere gratitude.</p></div><div id="dict"><p id="modes"><button id="m-words">Words (FreeDict)</button> <button id="m-root">Root (Lane)</button></p><input id="oq" autocomplete="off" dir="auto"><div id="letters" dir="ltr"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>Show more</button></div></section>
 <section id="zh" hidden>
 <p class="sub">中文 · English · বাংলা</p>
 <input id="q" placeholder="中文 / pinyin / English / বাংলা" autocomplete="off">
@@ -489,6 +495,10 @@ $('surah').onchange = () => openSurah(+$('surah').value);
 $('qmore').onclick = () => loadAyahs(nextPage);
 $('qplay').onclick = () => { const first = $('ayahs').firstElementChild; if (first) { playAll = true; playAyah(first); } };
 $('qstop').onclick = stopQuran;
+// the second sticky row sits right under the first, whatever its height
+if ('ResizeObserver' in window) new ResizeObserver(() => {
+  if ($('sections').offsetHeight) document.body.style.setProperty('--sec-h', $('sections').offsetHeight + 'px');
+}).observe($('sections'));
 const verseUrl = (s, p) => `${Q}/verses/by_chapter/${s}?language=bn&words=true&word_fields=text_uthmani&fields=text_uthmani_tajweed&translations=163&translation_fields=resource_name&per_page=50&page=${p}`;
 const parse = html => new DOMParser().parseFromString(html || '', 'text/html').body;
 // split the verse's tajweed markup into words; only text and rule names are kept
@@ -603,6 +613,7 @@ function openSection(s) {
   $('dict').hidden = s !== 'dict';
   $('soon').hidden = s !== 'grammar';
   $('quran').hidden = s !== 'quran';
+  document.body.classList.toggle('quran-open', s === 'quran');
   if (s === 'quran') openQuran(); else stopQuran();
   $('soon').textContent = soonText[s] || '';
   for (const b of document.querySelectorAll('#sections button')) b.setAttribute('aria-current', b.dataset.s === s);
