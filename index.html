@@ -94,6 +94,12 @@ body.quran-open #sections{position:sticky;top:0;z-index:20;margin-bottom:0;borde
 #quran .word .ar{font-size:var(--q-ar,42px)}
 #quran .wbn,#quran .trans{font-size:var(--q-bn,15px)}
 #offline{margin:0 0 10px;padding:6px 14px;border-radius:16px;border:1px solid #3a4a60;background:var(--head);color:var(--ink)}
+/* teal section banner with the language title on its right */
+#sections{align-items:center;background:linear-gradient(90deg,#0f5f56,#0c3f52)}
+#sections #title{margin:0 6px 0 auto;font-size:1.3rem;line-height:1.4}
+#sections:not([hidden]){margin-top:0}
+main{padding-top:10px}
+#other>#title{margin-top:8px}
 </style>
 </head>
 <body>
@@ -365,6 +371,8 @@ async function show() {
   if (lang === 'chinese') return loadChinese();
   $('modes').hidden = lang !== 'arabic';
   $('sections').hidden = lang !== 'arabic';
+  // on the Arabic page the title sits inside the banner; elsewhere above the search box
+  if (lang === 'arabic') $('sections').append($('title')); else $('other').prepend($('title'));
   openSection('dict');
   if (lang !== 'arabic') laneMode = false;
   $('m-words').setAttribute('aria-current', !laneMode);
