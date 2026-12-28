@@ -100,12 +100,24 @@ body.quran-open #sections{position:sticky;top:0;z-index:20;margin-bottom:0;borde
 #sections:not([hidden]){margin-top:0}
 main{padding-top:10px}
 #other>#title{margin-top:8px}
+.ism-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
+#grammar select,#grammar #ism-type{width:auto;min-width:240px;font-size:1.15rem;padding:8px 12px;border-radius:8px;border:1px solid #3a4a60;background:var(--card);color:var(--ink)}
+.charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr));gap:18px}
+.charts>div{overflow-x:auto}
+.charts table{width:100%;border-collapse:collapse;table-layout:fixed;min-width:440px;background:#fff;color:#222;text-align:center}
+.charts th,.charts td{border:1px solid #b9c2cf;padding:6px 4px}
+.charts th{background:#d3e4f5}.charts th:last-child{background:#bdbdbd}
+.charts td.case{background:#ddd3ee}
+.charts .gar{font-family:"Scheherazade New",var(--font);font-size:1.6rem}
+.charts .word-form{color:#0b4fc4;font-size:2rem;line-height:1.8}
+.charts .gbn{font-size:13px;line-height:1.4;color:#333}
+.charts button{margin:4px 0 0;padding:1px 12px;border-radius:14px;border:1px solid #9fb0c8;background:#eef3fa;cursor:pointer}
 </style>
 </head>
 <body>
 <nav class="banner"><span class="brand">MK Dictionary</span><button data-lang="arabic">Arabic</button><button data-lang="chinese">Chinese</button><button data-lang="italian">Italian</button><button data-lang="german">German</button><button data-lang="japanese">Japanese</button></nav>
 <main>
-<section id="other"><h2 id="title"></h2><nav id="sections"><button data-s="dict">Dictionary</button><button data-s="grammar">Grammar</button><button data-s="quran">Al Quran</button></nav><p id="soon" hidden></p><div id="quran" hidden><div class="qhead"><div class="qbar"><select id="surah" aria-label="Surah"></select><button id="qplay">▶ Play surah</button><button id="qstop">■ Stop</button><button id="qsave">⬇ Save surah + audio</button><button id="qsaveall">⬇ Save all text</button><span class="qmove">Move to <input id="qayah" type="number" min="1" step="1" inputmode="numeric" aria-label="Ayah number"><button id="qgo">Go</button></span></div><p><span style="color:#6ea0ff">● Madd</span> &nbsp; <span style="color:#ff5a5a">● Qalqalah</span> &nbsp; <span style="color:#ff9d2e">● Ghunnah</span> &nbsp; <span style="color:#d9c23c">● Ikhfa</span> &nbsp; <span style="color:#35d0d0">● Iqlab</span> &nbsp; <span style="color:#3fc45a">● Idgham</span> &nbsp; <span style="color:#8b95a5">● Silent</span> &nbsp; <span class="fsize">Font Size: <label>Arabic <select id="size-ar"><option value="28">28</option><option value="34">34</option><option value="42" selected>42</option><option value="50">50</option><option value="60">60</option><option value="72">72</option></select></label> <label>Bangla <select id="size-bn"><option value="13">13</option><option value="15" selected>15</option><option value="17">17</option><option value="20">20</option><option value="24">24</option><option value="28">28</option></select></label></span></p></div><p id="qstatus"></p><div id="ayahs"></div><button id="qmore" hidden>Load more</button><p>Qur’an text and Bangla word-by-word meanings: <a href="https://quran.com/">Quran.com</a> (Quran Foundation). Bangla translation: as named under each ayah. Recitation: Mishari Rashid Alafasy. With sincere gratitude.</p></div><div id="dict"><button id="offline" hidden>⬇ Save for offline</button><p id="modes"><button id="m-words">Words (FreeDict)</button> <button id="m-root">Root (Lane)</button></p><input id="oq" autocomplete="off" dir="auto"><div id="letters" dir="ltr"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>Show more</button></div></section>
+<section id="other"><h2 id="title"></h2><nav id="sections"><button data-s="dict">Dictionary</button><button data-s="grammar">Grammar</button><button data-s="quran">Al Quran</button></nav><p id="soon" hidden></p><div id="grammar" hidden><div class="ism-bar"><b>Select Ism</b><select id="ism-list"><option value="">-- Select ism --</option></select><input id="ism-type" dir="auto" autocomplete="off" placeholder="or type an Arabic ism"></div><p id="gstatus"></p><div class="charts"><div><h3>Male Chart</h3><table id="chart-m"></table></div><div><h3>Female Chart</h3><table id="chart-f"></table></div></div></div><div id="quran" hidden><div class="qhead"><div class="qbar"><select id="surah" aria-label="Surah"></select><button id="qplay">▶ Play surah</button><button id="qstop">■ Stop</button><button id="qsave">⬇ Save surah + audio</button><button id="qsaveall">⬇ Save all text</button><span class="qmove">Move to <input id="qayah" type="number" min="1" step="1" inputmode="numeric" aria-label="Ayah number"><button id="qgo">Go</button></span></div><p><span style="color:#6ea0ff">● Madd</span> &nbsp; <span style="color:#ff5a5a">● Qalqalah</span> &nbsp; <span style="color:#ff9d2e">● Ghunnah</span> &nbsp; <span style="color:#d9c23c">● Ikhfa</span> &nbsp; <span style="color:#35d0d0">● Iqlab</span> &nbsp; <span style="color:#3fc45a">● Idgham</span> &nbsp; <span style="color:#8b95a5">● Silent</span> &nbsp; <span class="fsize">Font Size: <label>Arabic <select id="size-ar"><option value="28">28</option><option value="34">34</option><option value="42" selected>42</option><option value="50">50</option><option value="60">60</option><option value="72">72</option></select></label> <label>Bangla <select id="size-bn"><option value="13">13</option><option value="15" selected>15</option><option value="17">17</option><option value="20">20</option><option value="24">24</option><option value="28">28</option></select></label></span></p></div><p id="qstatus"></p><div id="ayahs"></div><button id="qmore" hidden>Load more</button><p>Qur’an text and Bangla word-by-word meanings: <a href="https://quran.com/">Quran.com</a> (Quran Foundation). Bangla translation: as named under each ayah. Recitation: Mishari Rashid Alafasy. With sincere gratitude.</p></div><div id="dict"><button id="offline" hidden>⬇ Save for offline</button><p id="modes"><button id="m-words">Words (FreeDict)</button> <button id="m-root">Root (Lane)</button></p><input id="oq" autocomplete="off" dir="auto"><div id="letters" dir="ltr"></div><p id="ostatus"></p><div id="oout"></div><button id="more" hidden>Show more</button></div></section>
 <section id="zh" hidden>
 <p class="sub">中文 · English · বাংলা</p>
 <input id="q" placeholder="中文 / pinyin / English / বাংলা" autocomplete="off">
@@ -688,10 +700,82 @@ async function save(all) {
 $('qsave').onclick = () => save(false);
 $('qsaveall').onclick = () => save(true);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+// ---- Grammar: the ism in three cases, three numbers and two genders (sound plurals) ----
+const [FA, DA, KA, SU, FT, DT, KT] = ['\u064e', '\u064f', '\u0650', '\u0652', '\u064b', '\u064c', '\u064d'];
+const CASES = ['رفع', 'نصب', 'جر'];
+const ENDINGS = {   // for each case: [plural, dual, singular]
+  m: [[DA + 'و' + SU + 'ن' + FA, FA + 'ان' + KA, DT], [KA + 'ي' + SU + 'ن' + FA, FA + 'ي' + SU + 'ن' + KA, FT + 'ا'], [KA + 'ي' + SU + 'ن' + FA, FA + 'ي' + SU + 'ن' + KA, KT]],
+  f: [[FA + 'ات' + DT, FA + 'ت' + FA + 'ان' + KA, FA + 'ة' + DT], [FA + 'ات' + KT, FA + 'ت' + FA + 'ي' + SU + 'ن' + KA, FA + 'ة' + FT], [FA + 'ات' + KT, FA + 'ت' + FA + 'ي' + SU + 'ن' + KA, FA + 'ة' + KT]]
+};
+let isms;
+const stemOf = w => w.trim().replace(/[\u064b-\u0650\u0652]+$/, '').replace(/ة$/, '').replace(/[\u064b-\u0650\u0652]+$/, '').replace(/^ال(?=..)/, '');
+function banglaForm(noun, gender, c, n) {
+  if (!noun) return '';
+  const who = gender === 'm' ? 'পুরুষ' : 'নারী', suffix = ['', 'কে', gender === 'm' ? 'ের' : 'র'][c];
+  return ['অনেক ', 'দুইজন ', 'একজন '][n] + noun + ' ' + who + suffix;
+}
+function drawCharts(stem, noun) {
+  for (const g of ['m', 'f']) {
+    const table = $('chart-' + g);
+    table.textContent = '';
+    const head = add(table, 'tr', '');
+    for (const [ar, en] of [['جمع', 'Plural'], ['مثنى', 'Dual'], ['مفرد', 'Singular'], g === 'm' ? ['مذكر', 'Masculine'] : ['مؤنث', 'Feminine']]) {
+      const th = add(head, 'th', '');
+      add(th, 'div', ar, 'gar'); add(th, 'div', '(' + en + ')');
+    }
+    CASES.forEach((name, c) => {
+      const tr = add(table, 'tr', '');
+      ENDINGS[g][c].forEach((ending, n) => {
+        const td = add(tr, 'td', '');
+        if (!stem) return;
+        const word = stem + ending;
+        add(td, 'div', word, 'gar word-form').dir = 'rtl';
+        add(td, 'div', banglaForm(noun, g, c, n) || '—', 'gbn');
+        const b = add(td, 'button', '🔊');
+        b.setAttribute('aria-label', 'Listen');
+        b.onclick = () => {
+          $('gstatus').textContent = !arAudio[word] && !speechSynthesis.getVoices().some(v => v.lang.startsWith('ar'))
+            ? 'No Arabic voice for this word in this browser. Try Microsoft Edge.' : '';
+          sayArabic(word);
+        };
+      });
+      add(tr, 'td', name, 'gar case');
+    });
+  }
+}
+function chooseIsm(value) {
+  const stem = stemOf(value);
+  $('gstatus').textContent = '';
+  if (!stem) return drawCharts('');
+  const known = isms.find(i => fold(stemOf(i[0])) === fold(stem));
+  if (known) return drawCharts(stemOf(known[0]), known[1]);
+  if (!/^[\u0621-\u0652\u0671]{3,}$/.test(stem) || /[اىيو]$/.test(stem)) {
+    drawCharts('');
+    $('gstatus').textContent = 'Type one Arabic ism (at least 3 letters, not ending in ا ى و ي).';
+    return;
+  }
+  // a typed word: take its meaning from the dictionary if it is there
+  const row = rows.find(r => fold(r[0]) === fold(stem));
+  const noun = row ? banglaFor(split(row[3]), row[2]).find(Boolean) : '';
+  drawCharts(stem, noun);
+  $('gstatus').textContent = 'Typed word: the regular (sound) pattern is applied. Many nouns have a different, broken plural — please check.';
+}
+async function openGrammar() {
+  if (isms) return;
+  const text = await fetch('data/ism.tsv', {cache: 'no-cache'}).then(r => r.ok ? r.text() : '').catch(() => '');
+  isms = text.replace(/^\uFEFF/, '').split(/\r?\n/).map(l => l.split('\t')).filter(c => c.length === 3);
+  for (const [word, bn, en] of isms) add($('ism-list'), 'option', `${word} — ${bn} (${en})`).value = word;
+  drawCharts('');
+}
+let ismTimer;
+$('ism-list').onchange = () => { $('ism-type').value = ''; chooseIsm($('ism-list').value); };
+$('ism-type').oninput = () => { clearTimeout(ismTimer); ismTimer = setTimeout(() => { $('ism-list').value = ''; if (isms) chooseIsm($('ism-type').value); }, 500); };
 const soonText = {grammar: 'The Grammar section is being prepared.'};
 function openSection(s) {
   $('dict').hidden = s !== 'dict';
-  $('soon').hidden = s !== 'grammar';
+  $('soon').hidden = true;
+  $('grammar').hidden = s !== 'grammar';
+  if (s === 'grammar') openGrammar();
   $('quran').hidden = s !== 'quran';
   document.body.classList.toggle('quran-open', s === 'quran');
   if (s === 'quran') openQuran(); else stopQuran();
