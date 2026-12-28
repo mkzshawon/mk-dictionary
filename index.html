@@ -112,6 +112,13 @@ main{padding-top:10px}
 .charts .word-form{color:#0b4fc4;font-size:2rem;line-height:1.8}
 .charts .gbn{font-size:13px;line-height:1.4;color:#333}
 .charts button{margin:4px 0 0;padding:1px 12px;border-radius:14px;border:1px solid #9fb0c8;background:#eef3fa;cursor:pointer}
+/* credit bar at the bottom of the page */
+body{min-height:100vh;display:flex;flex-direction:column}
+body>main{box-sizing:border-box;width:100%}
+body>footer{margin:auto 0 0;padding:10px 50px;background:#123a63;color:#fff;font-size:11px;line-height:1.7;text-align:center}
+footer div{font-size:11px}
+body>footer a{color:#fff;text-decoration:underline}
+@media(max-width:600px){body>footer{padding:10px 14px}}
 </style>
 </head>
 <body>
@@ -125,8 +132,9 @@ main{padding-top:10px}
 <p id="status">অভিধান লোড হচ্ছে...</p>
 <div id="out"></div>
 </section>
-<footer>Data: <a href="https://cc-cedict.org/wiki/">CC-CEDICT</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Modified: JSON format, Bangla meanings added.<br>Arabic: <a href="https://freedict.org/">FreeDict</a> / Arabeyes.org, <a href="LICENSE-ARABIC.txt">GPL 2.0+</a>.<br>Italian: <a href="https://freedict.org/">FreeDict</a> and <a href="https://www.wikdict.com/">WikDict</a> (Wiktionary), <a href="LICENSE-ITALIAN.txt">licence</a>.<br>German: <a href="https://freedict.org/">FreeDict</a>, based on the <a href="https://dict.tu-chemnitz.de/">Ding dictionary</a> (TU Chemnitz), <a href="LICENSE-GERMAN.txt">licence</a>.<br>Japanese: <a href="https://www.edrdg.org/jmdict/j_jmdict.html">JMdict</a> © <a href="https://www.edrdg.org/edrdg/licence.html">EDRDG</a>, via <a href="https://github.com/scriptin/jmdict-simplified">jmdict-simplified</a>, <a href="LICENSE-JAPANESE.txt">CC BY-SA 4.0</a>.<br>Root: <a href="https://github.com/alpheios-project/lan">Lane's Arabic-English Lexicon</a>, <a href="LICENSE-LANE.txt">CC BY-SA 3.0 US</a>. With gratitude to Edward William Lane (1801–1876), the Perseus Digital Library and the Alpheios Project.<br>Bangla meanings and vowel marks (Mishkal) on FreeDict words are automatic and may contain errors. Automatic Bangla needs Chrome or Edge on a computer.</footer>
+
 </main>
+<footer><div>Chinese: <a href="https://cc-cedict.org/wiki/">CC-CEDICT</a> (<a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, modified) · Arabic: <a href="https://freedict.org/">FreeDict</a>/Arabeyes (<a href="LICENSE-ARABIC.txt">GPL 2.0+</a>) · Italian: FreeDict, <a href="https://www.wikdict.com/">WikDict</a> (<a href="LICENSE-ITALIAN.txt">licence</a>) · German: FreeDict, <a href="https://dict.tu-chemnitz.de/">Ding</a>, TU Chemnitz (<a href="LICENSE-GERMAN.txt">licence</a>) · Japanese: <a href="https://www.edrdg.org/jmdict/j_jmdict.html">JMdict</a> © <a href="https://www.edrdg.org/edrdg/licence.html">EDRDG</a>, <a href="https://github.com/scriptin/jmdict-simplified">jmdict-simplified</a> (<a href="LICENSE-JAPANESE.txt">CC BY-SA 4.0</a>)</div><div>Root: <a href="https://github.com/alpheios-project/lan">Lane’s Lexicon</a> (<a href="LICENSE-LANE.txt">CC BY-SA 3.0 US</a>), with gratitude to E. W. Lane, Perseus and Alpheios · Automatic Bangla (Chrome/Edge on computer) and Mishkal vowel marks may contain errors.</div></footer>
 <script>
 const $ = id => document.getElementById(id);
 const q = $('q'), out = $('out'), status = $('status');
