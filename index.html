@@ -178,6 +178,9 @@ body>nav.banner{position:sticky;top:0;z-index:30}
 body main #sections{position:sticky;top:var(--nav-h,43px);z-index:25}
 body.quran-open main .qhead{top:calc(var(--nav-h,43px) + var(--sec-h,37px))}
 #tajweed article{scroll-margin-top:100px}
+#quran .word{padding:0 6px;border-radius:10px;transition:background-color .15s}
+#quran .word.now{background:#7a5c0c}
+#quran .word.now .wbn{color:#fff}
 </style>
 </head>
 <body>
@@ -561,22 +564,75 @@ const reciter = 'https://verses.quran.com/Alafasy/mp3/';
 let surahs, surah = 1, nextPage = null, qRequest = 0, playAll = false, playing;
 const qAudio = new Audio(), pad = n => String(n).padStart(3, '0');
 const bnNum = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
+// ---- play / pause buttons and word-by-word highlight ----
+const timingUrl = (s, p) => `${Q}/verses/by_chapter/${s}?audio=7&per_page=50&page=${p}`;
+const timingPages = new Map();
+let frame;
+// word timings come 50 ayahs at a time; kept apart from the text so older offline saves still work
+function loadTimings(key) {
+  const [s, a] = key.split(':').map(Number), url = timingUrl(s, Math.ceil(a / 50));
+  if (!timingPages.has(url)) {
+    const job = fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(j => new Map(j.verses.map(v => [v.verse_key, (v.audio && v.audio.segments) || []])));
+    job.catch(() => timingPages.delete(url));
+    timingPages.set(url, job);
+  }
+  return timingPages.get(url).then(m => m.get(key) || []).catch(() => []);
+}
+const clearWords = () => document.querySelectorAll('#ayahs .word.now').forEach(w => w.classList.remove('now'));
+function follow(card, segments) {
+  cancelAnimationFrame(frame);
+  const tick = () => {
+    if (card !== playing || qAudio.paused) return;
+    const ms = qAudio.currentTime * 1000;
+    // a segment ends with [..., word position, start ms, end ms]
+    const seg = segments.find(x => ms >= x[x.length - 2] && ms < x[x.length - 1]);
+    const word = seg && card.querySelector(`.word[data-pos="${seg[seg.length - 3]}"]`);
+    if (!word || !word.classList.contains('now')) { clearWords(); if (word) word.classList.add('now'); }
+    frame = requestAnimationFrame(tick);
+  };
+  tick();
+}
+function syncButtons() {
+  for (const b of document.querySelectorAll('#ayahs .ayplay')) {
+    const on = b.parentElement === playing && !qAudio.paused;
+    b.textContent = (on ? '⏸ ' : '▶ ') + b.parentElement.dataset.key;
+    b.setAttribute('aria-label', (on ? 'Pause ayah ' : 'Play ayah ') + b.parentElement.dataset.key);
+  }
+  $('qplay').textContent = playAll && !qAudio.paused ? '⏸ Pause surah' : '▶ Play surah';
+}
 function stopQuran() {
-  playAll = false; qAudio.pause();
+  playAll = false; qAudio.pause(); cancelAnimationFrame(frame); clearWords();
   if (playing) playing.classList.remove('playing');
+  playing = null;
+  syncButtons();
 }
 function playAyah(card) {
   if (playing) playing.classList.remove('playing');
+  cancelAnimationFrame(frame); clearWords();
   playing = card; card.classList.add('playing');
   const [s, a] = card.dataset.key.split(':');
   qAudio.src = reciter + pad(s) + pad(a) + '.mp3';
-  qAudio.play().catch(() => { $('qstatus').textContent = 'Could not play the recitation.'; });
+  qAudio.play().catch(e => { if (e.name !== 'AbortError') $('qstatus').textContent = 'Could not play the recitation.'; });
   card.scrollIntoView({behavior: 'smooth', block: 'center'});
 }
+function toggleAyah(card) {
+  if (card !== playing) { playAll = false; playAyah(card); }
+  else if (qAudio.paused) qAudio.play().catch(() => {});
+  else qAudio.pause();
+}
+qAudio.onplaying = () => {
+  const card = playing;
+  syncButtons();
+  if (card) loadTimings(card.dataset.key).then(t => { if (card === playing) follow(card, t); });
+};
+qAudio.onpause = syncButtons;
 qAudio.onended = () => {
+  clearWords();
   if (playAll && playing && playing.nextElementSibling) playAyah(playing.nextElementSibling);
   else stopQuran();
 };
+
 const ayahCount = () => +($('surah').selectedOptions[0] || {dataset: {}}).dataset.count || 0;
 let moving = false;
 async function goToAyah() {
@@ -631,7 +687,11 @@ async function openQuran() {
 }
 $('surah').onchange = () => openSurah(+$('surah').value);
 $('qmore').onclick = () => loadAyahs(nextPage);
-$('qplay').onclick = () => { const first = $('ayahs').firstElementChild; if (first) { playAll = true; playAyah(first); } };
+$('qplay').onclick = () => {
+  if (playAll && playing) { if (qAudio.paused) qAudio.play().catch(() => {}); else qAudio.pause(); return; }
+  const first = $('ayahs').firstElementChild;
+  if (first) { playAll = true; playAyah(first); }
+};
 $('qstop').onclick = stopQuran;
 if ('ResizeObserver' in window) new ResizeObserver(() => document.body.style.setProperty('--nav-h', document.querySelector('.banner').offsetHeight + 'px'))
   .observe(document.querySelector('.banner'));
@@ -689,7 +749,8 @@ function tajweedWords(html) {
 function drawVerse(v) {
   const card = add($('ayahs'), 'article', '', 'ayah');
   card.dataset.key = v.verse_key;
-  add(card, 'button', '▶ ' + v.verse_key).onclick = () => { playAll = false; playAyah(card); };
+  const play = add(card, 'button', '▶ ' + v.verse_key, 'ayplay');
+  play.onclick = () => toggleAyah(card);
   const line = add(card, 'div', '', 'words');
   line.dir = 'rtl';
   const colored = tajweedWords(v.text_uthmani_tajweed);
@@ -697,6 +758,7 @@ function drawVerse(v) {
   let n = 0;
   for (const w of v.words) {
     const box = add(line, 'div', '', 'word'), end = w.char_type_name === 'end';
+    box.dataset.pos = w.position || v.words.indexOf(w) + 1;
     const ar = add(box, 'span', '', 'ar');
     if (end) ar.textContent = '﴿' + (w.text_uthmani || w.text) + '﴾';
     else if (match) for (const [text, rule] of colored[n++]) add(ar, 'span', text, rule.replace(/[^a-z_]/g, ''));
@@ -742,6 +804,7 @@ async function keep(cache, url) {
 async function saveSurah(cache, s, withAudio) {
   for (let page = 1; page;) {
     const j = await (await keep(cache, verseUrl(s, page))).json();
+    if (withAudio) await keep(cache, timingUrl(s, page));
     if (withAudio) for (const v of j.verses) {
       const [a, b] = v.verse_key.split(':');
       $('qstatus').textContent = 'Saving audio ' + v.verse_key + ' ...';
