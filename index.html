@@ -78,7 +78,7 @@ main{margin:0;max-width:none;padding:24px 50px}
 .word .idgham_shafawi,.word .idgham_wo_ghunnah,.word .idgham_mutajanisayn,.word .idgham_mutaqaribayn{color:#3fc45a}
 .trans{text-align:left;margin:14px 0 0;line-height:1.8}.trans small{color:var(--soft)}
 /* Al Quran toolbar stays at the top while scrolling */
-body.quran-open #sections{position:sticky;top:0;z-index:20;margin-bottom:0;border-radius:10px 10px 0 0}
+body.quran-open #sections{margin-bottom:0;border-radius:10px 10px 0 0}
 .qhead{position:sticky;top:var(--sec-h,60px);z-index:19;background:var(--bg);padding-top:8px;border-bottom:1px solid #2a3440}
 .qhead p{margin:8px 0}
 #quran article.ayah{scroll-margin-top:200px}
@@ -173,6 +173,11 @@ body main .qhead .fsize{font-size:.78rem}
 body main #letters .kr button:not(.wide),body main #letters .kr button.wide{height:38px}
 body main #oq,body main #q,body main #ism-type,body main #qsearch{font-size:16px}
 }
+/* both banners stay at the top; the Qur'an toolbar sits under them */
+body>nav.banner{position:sticky;top:0;z-index:30}
+body main #sections{position:sticky;top:var(--nav-h,43px);z-index:25}
+body.quran-open main .qhead{top:calc(var(--nav-h,43px) + var(--sec-h,37px))}
+#tajweed article{scroll-margin-top:100px}
 </style>
 </head>
 <body>
@@ -445,6 +450,7 @@ async function show() {
   if (lang === 'chinese') return loadChinese();
   $('modes').hidden = lang !== 'arabic';
   $('sections').hidden = lang !== 'arabic';
+  if (lang !== 'arabic') { stopQuran(); quranPlace = null; }
   // on the Arabic page the title sits inside the banner; elsewhere above the search box
   if (lang === 'arabic') $('sections').append($('title')); else $('other').prepend($('title'));
   openSection('dict');
@@ -592,7 +598,7 @@ async function goToAyah() {
   const card = s === surah && find();
   if (!card) return;
   $('qstatus').textContent = '';
-  card.style.scrollMarginTop = $('sections').offsetHeight + document.querySelector('.qhead').offsetHeight + 8 + 'px';
+  card.style.scrollMarginTop = stickyHeight() + 8 + 'px';
   card.scrollIntoView({behavior: 'smooth', block: 'start'});
   card.classList.remove('arrive');
   void card.offsetWidth;   // restart the animation
@@ -627,6 +633,8 @@ $('surah').onchange = () => openSurah(+$('surah').value);
 $('qmore').onclick = () => loadAyahs(nextPage);
 $('qplay').onclick = () => { const first = $('ayahs').firstElementChild; if (first) { playAll = true; playAyah(first); } };
 $('qstop').onclick = stopQuran;
+if ('ResizeObserver' in window) new ResizeObserver(() => document.body.style.setProperty('--nav-h', document.querySelector('.banner').offsetHeight + 'px'))
+  .observe(document.querySelector('.banner'));
 $('offline').onclick = async () => {
   try {
     const c = await caches.open('mk-site');
@@ -885,7 +893,23 @@ let ismTimer;
 $('ism-list').onchange = () => { $('ism-type').value = ''; chooseIsm($('ism-list').value); };
 $('ism-type').oninput = () => { clearTimeout(ismTimer); ismTimer = setTimeout(() => { $('ism-list').value = ''; if (isms) chooseIsm($('ism-type').value); }, 500); };
 const soonText = {grammar: 'The Grammar section is being prepared.'};
+let quranPlace;
+const stickyHeight = () => document.querySelector('.banner').offsetHeight + $('sections').offsetHeight + document.querySelector('.qhead').offsetHeight;
+function leaveQuran() {
+  const top = stickyHeight();
+  const card = [...$('ayahs').children].find(c => c.getBoundingClientRect().bottom > top + 20);
+  quranPlace = {card, offset: card ? card.getBoundingClientRect().top - top : 0, resume: !qAudio.paused};
+  qAudio.pause();
+}
+function returnToQuran() {
+  const {card, offset, resume} = quranPlace || {};
+  quranPlace = null;
+  if (card && card.isConnected) scrollBy({top: card.getBoundingClientRect().top - stickyHeight() - offset, behavior: 'instant'});
+  if (resume) qAudio.play().catch(() => {});
+}
 function openSection(s) {
+  const wasQuran = !$('quran').hidden;
+  if (wasQuran && s !== 'quran') leaveQuran();
   $('dict').hidden = s !== 'dict';
   $('soon').hidden = true;
   $('tajweed').hidden = s !== 'tajweed';
@@ -893,7 +917,7 @@ function openSection(s) {
   if (s === 'grammar') openGrammar();
   $('quran').hidden = s !== 'quran';
   document.body.classList.toggle('quran-open', s === 'quran');
-  if (s === 'quran') openQuran(); else stopQuran();
+  if (s === 'quran') { openQuran(); if (!wasQuran) returnToQuran(); }
   $('soon').textContent = soonText[s] || '';
   for (const b of document.querySelectorAll('#sections button')) b.setAttribute('aria-current', b.dataset.s === s);
 }
